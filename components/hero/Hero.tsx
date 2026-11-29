@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { bloomState } from "./BloomScene";
 
 // three.js only downloads after first paint
@@ -10,8 +10,10 @@ const BloomScene = dynamic(() => import("./BloomScene"), { ssr: false });
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+const HEADLINE = "Every moment, photographed and filmed the way you’ll remember it.";
+
 /**
- * Opening screen (after vansitaaddanki.com): a soft pastel sky, the studio's name sliding by in giant letters,
+ * Opening screen (after vansitaaddanki.com): a soft pastel sky, the studio's name in full in giant letters,
  * and a bouquet of roses growing up into the frame — it blooms as you scroll, before the white panel rises over it.
  */
 export default function Hero() {
@@ -31,51 +33,93 @@ export default function Hero() {
     if (!reduce && gl) setThree(window.innerWidth < 760 ? "narrow" : "yes");
   }, []);
 
+  // the scroll position drives the bloom and the heading; all of it sleeps once the hero is off screen
+  const [active, setActive] = useState(true);
   useEffect(() => {
     const el = section.current;
     if (!el) return;
     let raf = 0;
-    const tick = () => {
+    let last = -1;
+    const update = () => {
+      raf = 0;
       const r = el.getBoundingClientRect();
       const p = clamp01(-r.top / Math.max(1, r.height - window.innerHeight));
+      if (Math.abs(p - last) < 0.0005) return;
+      last = p;
       bloomState.p = p;
       if (copy.current) {
         copy.current.style.opacity = (1 - clamp01(p * 2.2)).toFixed(3);
-        copy.current.style.transform = `translateY(${(-p * 10).toFixed(2)}vh)`;
+        copy.current.style.transform = `translate3d(0, ${(-p * 10).toFixed(2)}vh, 0)`;
       }
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    const io = new IntersectionObserver(([e]) => setActive(e.isIntersecting));
+    io.observe(el);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+
+    // the bouquet follows the mouse — and a finger on phones (touchmove keeps firing while you scroll)
+    const aim = (cx: number, cy: number) => {
+      bloomState.mx = (cx / window.innerWidth) * 2 - 1;
+      bloomState.my = (cy / window.innerHeight) * 2 - 1;
+    };
+    const onPointer = (e: PointerEvent) => e.pointerType === "mouse" && aim(e.clientX, e.clientY);
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) aim(t.clientX, t.clientY);
+    };
+    const settle = () => {
+      bloomState.mx = 0;
+      bloomState.my = 0;
+    };
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    window.addEventListener("touchend", settle, { passive: true });
+    document.addEventListener("mouseleave", settle);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
+      window.removeEventListener("touchend", settle);
+      document.removeEventListener("mouseleave", settle);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
-  const name = "Palettes & Promises ";
   return (
     <section ref={section} className="hero" aria-label="Palettes & Promises">
       <div className="hero__stage">
         <div className="hero__sky" aria-hidden="true" />
-        <div className="hero__name" aria-hidden="true">
-          <div>
-            <span>{name}</span>
-            <span>{name}</span>
-            <span>{name}</span>
-            <span>{name}</span>
-          </div>
-        </div>
+        <p className="hero__name" aria-hidden="true">
+          <span>Palettes</span> <span>&amp; Promises</span>
+        </p>
 
-        {three !== "no" && <BloomScene narrow={three === "narrow"} />}
+        {three !== "no" && <BloomScene narrow={three === "narrow"} active={active} />}
 
         <div ref={copy} className="hero__copy">
-          <h1>
-            Weddings, photographed &amp; filmed the way you&rsquo;ll remember them.
+          <h1 aria-label={HEADLINE}>
+            {HEADLINE.split(" ").map((w, i) => (
+              <Fragment key={i}>
+                <span className="hero__word" style={{ "--i": i } as React.CSSProperties} aria-hidden="true">
+                  {w}
+                </span>{" "}
+              </Fragment>
+            ))}
           </h1>
-          <p>Planning, photography and film for weddings across India and Australia.</p>
+          <p>Photography and film for weddings, celebrations and corporate events — across India and Australia.</p>
           <div className="hero__actions">
-            <Link href="/#enquire" className="btn">
-              Plan your wedding
+            <Link href="/#enquire" className="btn" data-magnetic>
+              Book your date
             </Link>
-            <Link href="/#films" className="btn btn--ghost">
-              Watch our films
+            <Link href="/#work" className="btn btn--ghost" data-magnetic>
+              See our work
             </Link>
           </div>
         </div>

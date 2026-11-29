@@ -37,19 +37,22 @@ export default function CouplesIndex({ couples }: { couples: Couple[] }) {
     let ty = 0;
     let x = 0;
     let y = 0;
-    const onMove = (e: PointerEvent) => {
-      tx = e.clientX / window.innerWidth - 0.5;
-      ty = e.clientY / window.innerHeight - 0.5;
-    };
     const tick = () => {
+      raf = 0;
       x += (tx - x) * 0.06;
       y += (ty - y) * 0.06;
       el.style.setProperty("--mx", x.toFixed(4));
       el.style.setProperty("--my", y.toFixed(4));
-      raf = requestAnimationFrame(tick);
+      // idle once the photos have caught up with the pointer (and on touch screens, which never move it)
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.0005) raf = requestAnimationFrame(tick);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      tx = e.clientX / window.innerWidth - 0.5;
+      ty = e.clientY / window.innerHeight - 0.5;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     window.addEventListener("pointermove", onMove);
-    raf = requestAnimationFrame(tick);
     return () => {
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf);

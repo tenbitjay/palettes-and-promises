@@ -30,8 +30,13 @@ export default function GalleryWheel({ couples }: { couples: Couple[] }) {
       return clamp(-r.top / Math.max(1, r.height - window.innerHeight)) * (n - 1);
     };
     let f = target();
+    let on = false;
+    let first = true;
     const tick = () => {
-      f += (target() - f) * (reduce ? 1 : 0.09);
+      raf = 0;
+      const goal = target();
+      f += (goal - f) * (reduce ? 1 : 0.09);
+      if (Math.abs(goal - f) < 0.0005) f = goal;
       const W = window.innerWidth;
       const H = window.innerHeight;
       const narrow = W < 760;
@@ -62,10 +67,27 @@ export default function GalleryWheel({ couples }: { couples: Couple[] }) {
       });
       const a = Math.round(clamp(f, 0, n - 1));
       setActive((prev) => (prev === a ? prev : a));
-      raf = requestAnimationFrame(tick);
+      // keep easing only while the wheel is on screen and still moving
+      if ((on && f !== goal) || first) raf = requestAnimationFrame(tick);
+      first = false;
     };
+    const kick = () => {
+      if (on && !raf) raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      kick();
+    });
+    io.observe(el);
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick);
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", kick);
+      cancelAnimationFrame(raf);
+    };
   }, [n]);
 
   const c = couples[active];

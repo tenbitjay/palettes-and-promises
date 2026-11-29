@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   };
 
   const errors: string[] = [];
-  if (enquiry.name.length < 2) errors.push("Please tell us your names.");
+  if (enquiry.name.length < 2) errors.push("Please tell us your name.");
   if (!EMAIL.test(enquiry.email)) errors.push("Please enter a valid email.");
   if (enquiry.phone && !/^[+\d][\d\s()-]{5,29}$/.test(enquiry.phone)) errors.push("Please check your phone number.");
   if (enquiry.guests && !/^\d{1,4}$/.test(enquiry.guests)) errors.push("Guest count should be a number.");

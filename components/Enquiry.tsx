@@ -57,14 +57,14 @@ export default function Enquiry() {
       <div className="enquiry">
         <div className="enquiry__inner">
           <p className="eyebrow">Enquire</p>
-          <h2>Tell us about your day.</h2>
-          <p className="enquiry__lede">Planning, photography, film — or all three. We reply within one working day.</p>
+          <h2>Tell us about your event.</h2>
+          <p className="enquiry__lede">A wedding, a family function or a corporate event — photography, film or both. We reply within one working day.</p>
 
           <form className="form" onSubmit={onSubmit} noValidate={false}>
             <div className="form__row">
               <label>
-                <span>Your names</span>
-                <input name="name" required maxLength={120} autoComplete="name" placeholder="Priya & Liam" />
+                <span>Your name or company</span>
+                <input name="name" required maxLength={120} autoComplete="name" />
               </label>
               <label>
                 <span>Email</span>
@@ -77,22 +77,23 @@ export default function Enquiry() {
                 <input name="phone" type="tel" maxLength={30} autoComplete="tel" />
               </label>
               <label>
-                <span>Wedding date (approx.)</span>
+                <span>Event date (approx.)</span>
                 <input name="date" type="month" />
               </label>
             </div>
             <div className="form__row">
               <label>
-                <span>Style</span>
+                <span>Type of event</span>
                 <select name="style" defaultValue="">
                   <option value="" disabled>
                     Choose one
                   </option>
-                  <option>Traditional Indian</option>
-                  <option>Australian garden / beach / vineyard</option>
-                  <option>Fusion</option>
-                  <option>Photography &amp; film only</option>
-                  <option>Not sure yet</option>
+                  <option>Wedding</option>
+                  <option>Engagement or pre-wedding</option>
+                  <option>Family function or party</option>
+                  <option>Corporate event</option>
+                  <option>Headshots or brand shoot</option>
+                  <option>Something else</option>
                 </select>
               </label>
               <label>
@@ -101,7 +102,7 @@ export default function Enquiry() {
               </label>
             </div>
             <label>
-              <span>Tell us your story</span>
+              <span>Tell us about it</span>
               <textarea name="message" rows={4} maxLength={3000} required />
             </label>
             {/* Honeypot: real people never see or fill this. */}

@@ -5,50 +5,50 @@ export const site = {
   name: "Palettes & Promises",
   tagline: "Every moment, made yours.",
   description:
-    "Wedding planning, photography and film across India and Australia — traditional, modern and fusion weddings, made personal.",
+    "Photography and film for weddings, celebrations and corporate events across India and Australia.",
   // TODO: replace with the client's real business numbers / email before launch.
   phone: "+91 00000 00000",
   phoneHref: "tel:+910000000000",
-  whatsappHref: "https://wa.me/910000000000?text=Hi%20Palettes%20%26%20Promises%2C%20we%27d%20love%20to%20plan%20our%20wedding",
+  whatsappHref: "https://wa.me/910000000000?text=Hi%20Palettes%20%26%20Promises%2C%20we%27d%20love%20to%20book%20a%20shoot",
   email: "hello@example.com",
   locations: ["Kochi, India", "Melbourne, Australia"],
 };
 
 export const services = [
   {
-    title: "Wedding planning",
-    body: "From the first idea to the last dance: budgets, venues, vendors, timelines and every family conversation in between.",
-    points: ["Full or partial planning", "Venue sourcing", "Guest travel & stays"],
-    image: asset("/images/services/full-planning.jpg"),
-    alt: "A wedding planner writing in a notebook beside a laptop",
-  },
-  {
-    title: "Photography",
-    body: "Documentary storytelling and unhurried portraits — the glances and the laughter, not just the poses.",
-    points: ["Two photographers", "Pre-wedding shoots", "Heirloom albums & prints"],
+    title: "Weddings",
+    body: "Every ritual from the haldi to the last dance, photographed and filmed by a team that blends in and catches the glances.",
+    points: ["Two photographers", "Cinematic film", "Pre-wedding shoots"],
     image: asset("/images/services/photography-film.jpg"),
     alt: "A bride and groom with a bouquet, backlit by evening sun",
   },
   {
+    title: "Functions & celebrations",
+    body: "Engagements, sangeets, birthdays, anniversaries, baby showers and naming ceremonies — the family moments in between the big ones.",
+    points: ["Engagements", "Birthdays & anniversaries", "Religious ceremonies"],
+    image: asset("/images/experiences/sangeet.jpg"),
+    alt: "Two women dancing in traditional dress",
+  },
+  {
+    title: "Corporate events",
+    body: "Conferences, product launches, award nights and gala dinners, with fast turnaround for press and social — plus team portraits and headshots.",
+    points: ["Conferences & launches", "Award nights & galas", "Headshots & brand films"],
+    image: asset("/images/services/decor-styling.jpg"),
+    alt: "A candlelit reception table with white flowers and a silver candelabra",
+  },
+  {
     title: "Films",
-    body: "Cinematic wedding films with your own voices and music: a short film to rewatch every anniversary.",
+    body: "Feature films, teasers and same-day edits with real voices and music; vertical cuts for social and drone where it's allowed.",
     points: ["Feature film & teaser", "Same-day edits", "Drone & 4K"],
     image: asset("/images/gallery/udaipur-ceremony.jpg"),
     alt: "A ceremony under a floral mandap in a candlelit ballroom",
   },
   {
-    title: "Décor & styling",
-    body: "Marigold mandaps, eucalyptus arches and everything in between, designed around your story and palette.",
-    points: ["Concept & mood boards", "Florals & lighting", "Stationery"],
-    image: asset("/images/services/decor-styling.jpg"),
-    alt: "A candlelit reception table with white flowers and a silver candelabra",
-  },
-  {
-    title: "Destination weddings",
-    body: "Multi-day celebrations in either hemisphere — permits, travel and itineraries handled end to end.",
-    points: ["India & Australia", "Guest logistics", "Local teams"],
-    image: asset("/images/services/destination.jpg"),
-    alt: "A couple walking across hills at sunset",
+    title: "Albums & galleries",
+    body: "Private online galleries your guests can download from, and heirloom albums and prints made to last.",
+    points: ["Online galleries", "Heirloom albums", "Fine-art prints"],
+    image: asset("/images/services/full-planning.jpg"),
+    alt: "A notebook and laptop on a desk",
   },
 ] as const;
 
@@ -118,11 +118,47 @@ export const testimonials = [
     tone: "blush",
     image: asset("/images/stories/meera-arjun.jpg"),
   },
+  {
+    couple: "Northwind Group",
+    where: "Annual awards night, Melbourne",
+    quote:
+      "Three hundred guests, forty award winners, photos on our socials before dessert. They were invisible all night and everywhere that mattered.",
+    tone: "gold",
+    image: asset("/images/services/decor-styling.jpg"),
+  },
+] as const;
+
+/** The occasions we photograph and film, grouped for the "every occasion" section. */
+export const occasions = [
+  {
+    title: "Weddings",
+    items: [
+      { name: "Haldi & mehndi", note: "Turmeric, henna and the family in full colour.", image: asset("/images/experiences/haldi.jpg"), alt: "A bride in yellow beside marigold garlands" },
+      { name: "Ceremony", note: "Every ritual under the mandap, chuppah or arch.", image: asset("/images/experiences/ceremony.jpg"), alt: "A couple exchanging rings under a floral canopy" },
+      { name: "Reception", note: "Entrances, speeches and the dance floor.", image: asset("/images/gallery/udaipur-ceremony.jpg"), alt: "A ceremony under a floral mandap in a candlelit ballroom" },
+    ],
+  },
+  {
+    title: "Functions",
+    items: [
+      { name: "Engagements", note: "The ring, the families, the first portraits together.", image: asset("/images/stories/isha-tom.jpg"), alt: "A couple smiling together" },
+      { name: "Sangeet & parties", note: "Music, choreography and the family dance-off.", image: asset("/images/experiences/sangeet.jpg"), alt: "Two women dancing in traditional dress" },
+      { name: "Birthdays & anniversaries", note: "Milestones for every generation.", image: asset("/images/experiences/garden.jpg"), alt: "A garden path under arches of pink roses" },
+    ],
+  },
+  {
+    title: "Corporate",
+    items: [
+      { name: "Conferences & launches", note: "Keynotes, panels and the product moment.", image: asset("/images/services/full-planning.jpg"), alt: "A notebook and laptop on a desk" },
+      { name: "Award nights & galas", note: "Winners, stage and room — delivered same night.", image: asset("/images/services/decor-styling.jpg"), alt: "A candlelit reception table with white flowers and a silver candelabra" },
+      { name: "Headshots & brand films", note: "Your people and story, in your brand's light.", image: asset("/images/services/destination.jpg"), alt: "Two people walking across hills at sunset" },
+    ],
+  },
 ] as const;
 
 export const process = [
-  { step: "Dream", body: "A long, unhurried conversation about you — your families, your rituals, your non-negotiables." },
-  { step: "Design", body: "Mood boards, palettes, venues and a budget you can actually read, refined together." },
-  { step: "Celebrate", body: "Our team runs the day so you can live it. Every cue, every vendor, every candle." },
-  { step: "Treasure", body: "Photos, film and an heirloom album — the moment, kept." },
+  { step: "Enquire", body: "Tell us the date, the place and the kind of day it is. We reply within one working day." },
+  { step: "Plan", body: "A call to plan the shot list, the timeline and the moments that matter most to you." },
+  { step: "Shoot", body: "We arrive early, stay out of the way and catch the day as it happens — every ritual, every speech." },
+  { step: "Deliver", body: "Preview images in 48 hours, the full gallery in three weeks, films in six to eight." },
 ] as const;

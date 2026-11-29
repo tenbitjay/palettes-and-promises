@@ -7,34 +7,45 @@ import type { Couple } from "@/lib/couples";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-/** Calls `fn(progress)` each frame while the element is on screen (0 as its top enters → 1 after `span` screens). */
+/**
+ * Calls `fn(progress)` when the page scrolls while the element is on screen (0 as its top enters → 1 after
+ * `span` screens) — at most once a frame, and never while it is off screen.
+ */
 function useScrollProgress(ref: React.RefObject<HTMLElement | null>, fn: (q: number) => void, span = 1) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let raf = 0;
     let on = false;
-    const tick = () => {
+    let last = -1;
+    const update = () => {
+      raf = 0;
       const r = el.getBoundingClientRect();
-      fn(clamp((window.innerHeight - r.top) / (window.innerHeight * span)));
-      if (on) raf = requestAnimationFrame(tick);
+      const q = clamp((window.innerHeight - r.top) / (window.innerHeight * span));
+      if (q === last) return;
+      last = q;
+      fn(q);
+    };
+    const onScroll = () => {
+      if (on && !raf) raf = requestAnimationFrame(update);
     };
     const io = new IntersectionObserver(([e]) => {
       on = e.isIntersecting;
-      cancelAnimationFrame(raf);
-      if (on) raf = requestAnimationFrame(tick);
+      if (on) onScroll();
     });
     io.observe(el);
-    tick();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
     return () => {
       io.disconnect();
+      window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);
     };
   }, [ref, fn, span]);
 }
 
 const STATEMENT =
-  "We plan weddings, then photograph and film them — one team from the first call to the last frame. Every ritual honoured, every family welcomed, every small moment kept, so that on the day all you have to do is be there.";
+  "We photograph and film the days people remember — weddings, family functions and corporate events. Quietly, carefully, with an eye for the moment in between, so that all you have to do is be there.";
 
 /**
  * A white panel with a soft curved top rises over the opening screen; its words darken one by one
@@ -58,7 +69,7 @@ export function Intro() {
         <path d="M0,20 C24,1 76,1 100,20 Z" />
       </svg>
       <div className="intro__inner">
-        <p className="eyebrow">Palettes &amp; Promises · Weddings, photography &amp; film</p>
+        <p className="eyebrow">Palettes &amp; Promises · Photography &amp; film</p>
         <p className="intro__statement">
           {list.map((w, i) => (
             <span
@@ -91,12 +102,12 @@ export function Films({ couples }: { couples: Couple[] }) {
       <div className="films__head">
         <div>
           <p className="eyebrow">Films</p>
-          <h2 id="films-title">Your day, as a short film.</h2>
+          <h2 id="films-title">Every event, as a short film.</h2>
         </div>
-        <p>Cinematic wedding films with your own vows, voices and music — a feature film, a teaser and a same-day edit for the reception.</p>
+        <p>Cinematic films with real voices and music — feature films and teasers for weddings, highlight reels and same-day edits for events and brands.</p>
       </div>
       <div className="films__grid">
-        <Link href={`/couples/${feature.slug}`} className="film film--feature">
+        <Link href={`/couples/${feature.slug}`} className="film film--feature" data-tilt data-cursor="Play">
           <span className="film__poster">
             <Image src={feature.cover.src} alt={feature.cover.alt} fill sizes="(max-width: 760px) 100vw, 62vw" data-zoom="1.12" />
             {play}
@@ -111,7 +122,7 @@ export function Films({ couples }: { couples: Couple[] }) {
         <ul className="films__list">
           {rest.map((c) => (
             <li key={c.slug}>
-              <Link href={`/couples/${c.slug}`} className="film">
+              <Link href={`/couples/${c.slug}`} className="film" data-tilt data-cursor="Play">
                 <span className="film__poster">
                   <Image src={c.cover.src} alt={c.cover.alt} fill sizes="(max-width: 760px) 100vw, 28vw" />
                   {play}
@@ -126,40 +137,6 @@ export function Films({ couples }: { couples: Couple[] }) {
         </ul>
       </div>
       <p className="films__note">Placeholder stills — the films themselves are added once they&rsquo;re delivered.</p>
-    </section>
-  );
-}
-
-/** A quiet two-column list of weddings: the label stays put on the left, big cards scroll by on the right (after vansitaaddanki.com). */
-export function SelectedWeddings({ couples }: { couples: Couple[] }) {
-  return (
-    <section id="weddings" className="selected" aria-labelledby="selected-title">
-      <div className="selected__aside">
-        <p className="eyebrow">Selected weddings</p>
-        <h2 id="selected-title">Real days, kept beautifully.</h2>
-        <p>Each wedding opens into the couple&rsquo;s own gallery — the photographs, the film and the story of the day.</p>
-        <p className="selected__links">
-          <Link href="/couples">All couples →</Link>
-          <Link href="/gallery">Gallery →</Link>
-        </p>
-      </div>
-      <ul className="selected__list">
-        {couples.map((c) => (
-          <li key={c.slug}>
-            <Link href={`/couples/${c.slug}`} className="selected__card">
-              <span className="selected__img">
-                <Image src={c.cover.src} alt={c.cover.alt} fill sizes="(max-width: 760px) 100vw, 60vw" data-zoom="1.12" />
-              </span>
-              <span className="selected__meta">
-                <strong>{c.names}</strong>
-                <span>
-                  {c.place} · {c.season}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { site } from "@/lib/site";
 import CookieConsent from "@/components/CookieConsent";
+import Interactions from "@/components/Interactions";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         {children}
         <CookieConsent />
+        <Interactions />
       </body>
     </html>
   );

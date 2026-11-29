@@ -4,8 +4,11 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
-/** Hero scroll progress (0 → 1 across the hero), written by the Hero section. */
-export const bloomState = { p: 0 };
+/**
+ * Written by the Hero section: scroll progress across the hero (0 → 1), and where the pointer or finger is
+ * (mx, my in −1…1 from the centre of the screen; `touch` while a finger is down).
+ */
+export const bloomState = { p: 0, mx: 0, my: 0, touch: false };
 
 const PI = Math.PI;
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -102,8 +105,9 @@ const FLOWERS: FlowerSpec[] = [
   { pos: [0.62, -0.18, -0.35], rot: [0.25, -0.3, -0.25], scale: 0.2, petals: 14, id: 2 },
 ];
 
-function petalGeometry() {
-  return new THREE.PlaneGeometry(1, 1, 10, 18);
+/** Fewer vertices on phones: the petals stay smooth at that size. */
+function petalGeometry(narrow = false) {
+  return narrow ? new THREE.PlaneGeometry(1, 1, 7, 12) : new THREE.PlaneGeometry(1, 1, 10, 18);
 }
 
 function useMaterials() {
@@ -149,7 +153,7 @@ function Bouquet({ narrow }: { narrow: boolean }) {
   const start = useRef<number | null>(null);
 
   const built = useMemo(() => {
-    const geo = petalGeometry();
+    const geo = petalGeometry(narrow);
     const sepalsPer = 5;
     const total = FLOWERS.reduce((n, f) => n + f.petals + sepalsPer, 0);
     const mesh = new THREE.InstancedMesh(geo, mats.petal, total);
@@ -208,7 +212,7 @@ function Bouquet({ narrow }: { narrow: boolean }) {
         new THREE.Vector3(x * 0.95, y - 0.35, z),
         new THREE.Vector3(x, y - 0.02, z),
       ]);
-      stems.push(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.022 * (f.scale / 0.5 + 0.4), 8), mats.stem));
+      stems.push(new THREE.Mesh(new THREE.TubeGeometry(curve, narrow ? 24 : 48, 0.022 * (f.scale / 0.5 + 0.4), narrow ? 6 : 8), mats.stem));
       const nLeaves = fi === 2 ? 1 : 2;
       for (let j = 0; j < nLeaves; j++) {
         const u = 0.32 + j * 0.22;
@@ -222,12 +226,12 @@ function Bouquet({ narrow }: { narrow: boolean }) {
       }
     });
     return { mesh, local, owner, stems, leaves };
-  }, [mats]);
+  }, [mats, narrow]);
 
   // loose petals drifting down through the frame
   const fall = useMemo(() => {
-    const n = narrow ? 7 : 12;
-    const geo = petalGeometry();
+    const n = narrow ? 6 : 12;
+    const geo = petalGeometry(narrow);
     const attr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) attr.set([0.85, (i * 0.37) % 1, 4], i * 3);
     geo.setAttribute("aPetal", new THREE.InstancedBufferAttribute(attr, 3));
@@ -249,6 +253,7 @@ function Bouquet({ narrow }: { narrow: boolean }) {
   const _e = useMemo(() => new THREE.Euler(), []);
   const _v = useMemo(() => new THREE.Vector3(), []);
   const _s = useMemo(() => new THREE.Vector3(), []);
+  const look = useRef({ x: 0, y: 0 });
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -258,11 +263,17 @@ function Bouquet({ narrow }: { narrow: boolean }) {
     // grows up into the frame on arrival, then blooms with the scroll
     const grow = 1 - Math.pow(1 - clamp01(since / 2.6), 3);
     const g = group.current;
+    // the bouquet turns to follow the pointer (or a finger on a phone), easing in gently
+    look.current.x += (bloomState.mx - look.current.x) * 0.05;
+    look.current.y += (bloomState.my - look.current.y) * 0.05;
+    const lx = look.current.x;
+    const ly = look.current.y;
     if (g) {
       const base = narrow ? -0.3 : -0.22;
-      g.position.set(0, lerp(-2.6, base, grow) + p * 0.35, 0);
-      g.rotation.z = Math.sin(t * 0.55) * 0.025;
-      g.rotation.y = Math.sin(t * 0.3) * 0.08 + p * 0.25;
+      g.position.set(lx * 0.12, lerp(-2.6, base, grow) + p * 0.35, 0);
+      g.rotation.z = Math.sin(t * 0.55) * 0.025 - lx * 0.06;
+      g.rotation.x = ly * 0.1;
+      g.rotation.y = Math.sin(t * 0.3) * 0.08 + p * 0.25 + lx * 0.45;
       g.scale.setScalar((narrow ? 0.8 : 1.28) * (1 + p * 0.12));
     }
     const open = 0.18 + 0.32 * smooth(clamp01((since - 0.6) / 2.4)) + 0.55 * smooth(p);
@@ -284,10 +295,22 @@ function Bouquet({ narrow }: { narrow: boolean }) {
     });
     built.mesh.instanceMatrix.needsUpdate = true;
 
-    // drifting petals
+    // drifting petals, nudged aside by the pointer
+    const halfH = 1.6;
+    const halfW = halfH * (state.size.width / state.size.height);
+    const px = lx * halfW;
+    const py = -ly * halfH;
     fall.seeds.forEach((s, i) => {
       const y = 1.9 - (((t * s.speed + s.phase * 0.13) % 1) * 4.2);
       _v.set(s.x * (narrow ? 0.9 : 2.2) + Math.sin(t * 0.7 + s.phase) * 0.25, y, s.z);
+      const dx = _v.x - px;
+      const dy = _v.y - py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 0.5) {
+        const push = (0.5 - d2) * 0.9;
+        _v.x += dx * push;
+        _v.y += dy * push;
+      }
       _q.setFromEuler(_e.set(t * 0.6 + s.phase, t * 0.4 + s.phase * 2, t * 0.3));
       _m.compose(_v, _q, _s.setScalar(s.size));
       fall.mesh.setMatrixAt(i, _m);
@@ -313,13 +336,17 @@ function Bouquet({ narrow }: { narrow: boolean }) {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** The hero's 3D bouquet on a transparent canvas (the page's sky and the giant name show through). */
-export default function BloomScene({ narrow }: { narrow: boolean }) {
+/**
+ * The hero's 3D bouquet on a transparent canvas (the page's sky and the giant name show through).
+ * It only renders while the hero is on screen; phones render at a lighter resolution without MSAA.
+ */
+export default function BloomScene({ narrow, active }: { narrow: boolean; active: boolean }) {
   return (
     <Canvas
       className="hero__canvas"
+      frameloop={active ? "always" : "never"}
       dpr={[1, narrow ? 1.5 : 2]}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      gl={{ alpha: true, antialias: !narrow, powerPreference: "high-performance" }}
       camera={{ position: [0, 0, 6], fov: 30 }}
       flat={false}
     >

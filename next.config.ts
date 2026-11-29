@@ -55,7 +55,8 @@ const nextConfig: NextConfig = pages
       basePath,
       trailingSlash: true,
       reactStrictMode: true,
-      images: { unoptimized: true },
+      // phones and small slots get the 640px copy of each photo, larger screens the original
+      images: { loader: "custom", loaderFile: "./lib/pagesImageLoader.ts" },
     }
   : {
       poweredByHeader: false,

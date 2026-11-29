@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import MobileMenu from "./MobileMenu";
-import { experiences, process, services, site, testimonials } from "@/lib/site";
+import { occasions, process, services, site, testimonials } from "@/lib/site";
 
 /** A small dark tab hanging from the top edge, with the name and the links (after vansitaaddanki.com). */
 export function Header() {
@@ -9,17 +9,18 @@ export function Header() {
     <header className="site-header">
       <div className="nav-tab">
         <Link href="/#top" className="brand" aria-label={`${site.name} home`}>
-          P<span>&amp;</span>P
+          Palettes <span>&amp;</span> Promises
         </Link>
         <nav aria-label="Primary">
           <ul>
+            <li><Link href="/#work">Work</Link></li>
             <li><Link href="/#films">Films</Link></li>
             <li><Link href="/#services">Services</Link></li>
             <li><Link href="/couples">Couples</Link></li>
             <li><Link href="/gallery">Gallery</Link></li>
           </ul>
         </nav>
-        <Link href="/#enquire" className="nav-tab__cta">Enquire</Link>
+        <Link href="/#enquire" className="nav-tab__cta" data-magnetic>Enquire</Link>
         <MobileMenu />
       </div>
     </header>
@@ -40,10 +41,10 @@ function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string
 export function Services() {
   return (
     <section id="services" className="section">
-      <SectionHead eyebrow="What we do" title="Plan it. Photograph it. Film it." intro="One team for the whole day — or just the pieces you need." />
+      <SectionHead eyebrow="What we shoot" title="Photographs and films, for every kind of day." intro="Weddings, family functions and corporate events — one team, one standard, from the first frame to the last." />
       <ol className="disciplines">
         {services.map((s, i) => (
-          <li key={s.title} className="discipline" tabIndex={0}>
+          <li key={s.title} className="discipline" tabIndex={0} data-reveal>
             <span className="discipline__num">{String(i + 1).padStart(2, "0")}</span>
             <h3>{s.title}</h3>
             <div className="discipline__body">
@@ -64,31 +65,30 @@ export function Services() {
   );
 }
 
-export function Experiences() {
-  const col = (title: string, list: readonly { name: string; note: string; image: string; alt: string }[]) => (
-    <div className="exp-col">
-      <h3>{title}</h3>
-      <ul>
-        {list.map((e) => (
-          <li key={e.name}>
-            <span className="exp-photo">
-              <Image src={e.image} alt={e.alt} fill sizes="88px" />
-            </span>
-            <span className="exp-text">
-              <span className="exp-name">{e.name}</span>
-              <span className="exp-note">{e.note}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+/** Every occasion we cover, in three columns: weddings, family functions and corporate events. */
+export function Occasions() {
   return (
-    <section id="experiences" className="section section--tint">
-      <SectionHead eyebrow="Signature celebrations" title="Every ritual, every coastline" />
-      <div className="experiences">
-        {col("Indian celebrations", experiences.indian)}
-        {col("Australian weddings", experiences.australian)}
+    <section id="occasions" className="section section--tint">
+      <SectionHead eyebrow="Every occasion" title="From the haldi to the boardroom" />
+      <div className="experiences experiences--three">
+        {occasions.map((group) => (
+          <div key={group.title} className="exp-col" data-reveal>
+            <h3>{group.title}</h3>
+            <ul>
+              {group.items.map((e) => (
+                <li key={e.name}>
+                  <span className="exp-photo">
+                    <Image src={e.image} alt={e.alt} fill sizes="88px" />
+                  </span>
+                  <span className="exp-text">
+                    <span className="exp-name">{e.name}</span>
+                    <span className="exp-note">{e.note}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -97,10 +97,10 @@ export function Experiences() {
 export function Testimonials() {
   return (
     <section id="stories" className="section">
-      <SectionHead eyebrow="Kind words" title="In their words" />
+      <SectionHead eyebrow="Kind words" title="From couples, families and teams" />
       <ul className="testimonials">
         {testimonials.map((t) => (
-          <li key={t.couple} className="testimonial">
+          <li key={t.couple} className="testimonial" data-reveal>
             <blockquote>
               <p>&ldquo;{t.quote}&rdquo;</p>
             </blockquote>
@@ -127,7 +127,7 @@ export function Process() {
       <SectionHead eyebrow="How it works" title="Four steps to your day" />
       <ol className="process">
         {process.map((p, i) => (
-          <li key={p.step}>
+          <li key={p.step} data-reveal>
             <span className="process__num">0{i + 1}</span>
             <h3>{p.step}</h3>
             <p>{p.body}</p>

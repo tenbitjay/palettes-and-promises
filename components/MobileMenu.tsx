@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const LINKS = [
+  { href: "/#work", label: "Work" },
+  { href: "/#films", label: "Films" },
   { href: "/couples", label: "Couples" },
   { href: "/gallery", label: "Gallery" },
   { href: "/#services", label: "Services" },
-  { href: "/#experiences", label: "Experiences" },
-  { href: "/#process", label: "Process" },
   { href: "/#enquire", label: "Enquire" },
 ];
 

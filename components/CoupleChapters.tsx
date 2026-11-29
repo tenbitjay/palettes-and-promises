@@ -29,9 +29,13 @@ export default function CoupleChapters({ couple }: { couple: Couple }) {
       return clamp(-r.top / Math.max(1, r.height - window.innerHeight));
     };
     let shown = rawP();
+    let on = false;
+    let first = true;
     const tick = () => {
+      raf = 0;
       const target = rawP();
       shown += (target - shown) * (reduce ? 1 : 0.12);
+      if (Math.abs(target - shown) < 0.0003) shown = target;
       const p = shown;
       // 0 → 0.18: the names; then the chapters, one after another
       const intro = clamp(p / 0.18);
@@ -43,17 +47,33 @@ export default function CoupleChapters({ couple }: { couple: Couple }) {
       if (row.current) {
         row.current.style.opacity = clamp((p - 0.1) / 0.08).toFixed(3);
         const items = row.current.children as HTMLCollectionOf<HTMLElement>;
-        const first = items[0];
-        const step = first ? first.offsetWidth + 64 : 400;
+        const head = items[0];
+        const step = head ? head.offsetWidth + 64 : 400;
         row.current.style.transform = `translateX(${(-c * step).toFixed(1)}px)`;
       }
       if (img.current) img.current.style.transform = `scale(${(1.08 - p * 0.08).toFixed(4)})`;
       const a = p < 0.12 ? -1 : Math.round(c);
       setActive((prev) => (prev === a ? prev : a));
-      raf = requestAnimationFrame(tick);
+      if ((on && shown !== target) || first) raf = requestAnimationFrame(tick);
+      first = false;
     };
+    const kick = () => {
+      if (on && !raf) raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      kick();
+    });
+    io.observe(el);
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick);
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", kick);
+      cancelAnimationFrame(raf);
+    };
   }, [n]);
 
   return (
