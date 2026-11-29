@@ -178,12 +178,20 @@ a {
 
 /* ================================================================== HEADER */
 /* a small dark tab hanging from the top edge, with curved shoulders (after vansitaaddanki.com) */
+/* centred without a transform: a transformed ancestor would trap the phone menu's full-screen panel inside the tab */
 .site-header {
   position: fixed;
   top: 0;
-  left: 50%;
+  left: 0;
+  right: 0;
   z-index: 50;
-  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.site-header .nav-tab {
+  pointer-events: auto;
 }
 
 .nav-tab {
@@ -239,7 +247,7 @@ a {
   margin: 0 0.04em;
 }
 
-.site-header nav ul {
+.site-header .nav-tab > nav ul {
   display: flex;
   gap: 1.4rem;
   margin: 0;
@@ -248,13 +256,13 @@ a {
   font-size: 0.84rem;
 }
 
-.site-header nav a {
+.site-header .nav-tab > nav a {
   text-decoration: none;
   opacity: 0.78;
   transition: opacity 0.2s ease;
 }
 
-.site-header nav a:hover {
+.site-header .nav-tab > nav a:hover {
   opacity: 1;
 }
 
@@ -279,7 +287,7 @@ a {
 }
 
 @media (max-width: 860px) {
-  .site-header nav {
+  .site-header .nav-tab > nav {
     display: none;
   }
   .nav-tab {
@@ -340,6 +348,8 @@ a {
     position: fixed;
     inset: 0;
     z-index: -1;
+    pointer-events: auto;
+    padding-top: calc(80px + env(safe-area-inset-top, 0px));
     display: grid;
     place-content: center;
     background: var(--bg);
@@ -418,6 +428,31 @@ a {
 .hero__canvas {
   position: absolute !important;
   inset: 0;
+  /* let the mouse through to the ribbon field underneath (the bouquet follows the pointer from window events) */
+  pointer-events: none;
+}
+
+/* ThreeUI ribbon field: the two rules it needs from the library stylesheet */
+/* screen-blended over the pastel sky: its black ground drops out and only the glowing ribbons remain */
+.hero__ribbons {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+}
+
+.hero__ribbons .threeui-background {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hero__ribbons .threeui-background > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .hero__copy {
@@ -476,7 +511,8 @@ a {
 .intro {
   position: relative;
   z-index: 5;
-  margin-top: -45vh;
+  /* follows the gallery wheel now: only its soft curved top rises over the wheel's lower edge */
+  margin-top: 0;
   padding: 10vh var(--pad) 16vh;
   background: var(--white);
 }
@@ -2066,8 +2102,8 @@ button.wheel__card {
 .lightbox {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  background: rgba(22, 18, 16, 0.97);
+  z-index: 120;
+  background: #161210;
   color: #fffaf4;
   touch-action: pan-y;
   animation: lightboxIn 0.3s ease both;
@@ -2089,16 +2125,35 @@ button.wheel__card {
   object-fit: contain;
 }
 
-.lightbox__count {
+.lightbox__foot {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 3.5vh;
+  bottom: 3vh;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  padding: 0 4.5rem;
+}
+
+.lightbox__count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 1rem;
   margin: 0;
   text-align: center;
   font-size: 0.85rem;
-  letter-spacing: 0.15em;
-  opacity: 0.8;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.lightbox__open {
+  background: #fffaf4;
+  border-color: #fffaf4;
+  color: var(--ink);
 }
 
 .lightbox__btn {
@@ -2149,8 +2204,9 @@ button.wheel__card {
     bottom: 2rem;
     margin-top: 0;
   }
-  .lightbox__count {
-    bottom: 3.3rem;
+  .lightbox__foot {
+    bottom: 5.4rem;
+    padding: 0 1rem;
   }
 }
 
@@ -2169,4 +2225,45 @@ button.wheel__card {
     margin-top: -25vh;
     border-radius: 24px 24px 0 0;
   }
+}
+
+/* auto-spinning wheel on the home page: one screen tall, with previous / pause / next */
+.wheel--auto {
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+}
+
+.wheel__controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.wheel__controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.wheel__controls button:hover {
+  border-color: var(--ink);
+}
+
+.wheel__controls button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.wheel__caption {
+  transition: opacity 0.2s ease;
 }

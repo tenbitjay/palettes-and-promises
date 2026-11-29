@@ -41,6 +41,9 @@ Design references: savvia.es, vansitaaddanki.com, telhaclarke.com.au, carterogun
 
 ## Third-party assets & credits
 
+- Hero background: `RibbonFieldBackground` from [ThreeUI Community](https://github.com/MengTo/threeui)
+  (`@designcodeio/threeui` 1.2.0), MIT licence. Tinted and screen-blended over the pastel sky in `components/hero/Hero.tsx`.
+
 ### Placeholder photography (replace before launch)
 
 `public/images/**` are free stand-ins from [Unsplash](https://unsplash.com/license) (Unsplash License — free for

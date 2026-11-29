@@ -7,8 +7,13 @@ import { bloomState } from "./BloomScene";
 
 // three.js only downloads after first paint
 const BloomScene = dynamic(() => import("./BloomScene"), { ssr: false });
+// ThreeUI's ribbon field (MIT): a soft, pointer-reactive WebGL background behind the name and bouquet
+const Ribbons = dynamic(() => import("@designcodeio/threeui/components/RibbonFieldBackground").then((m) => m.RibbonFieldBackground), { ssr: false });
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Tints for the ribbon field so it sits in the blush palette (tuned by eye). */
+const RIBBON = { hue: 140, saturation: 1.1, brightness: 1.5, opacity: 1 };
 
 const HEADLINE = "Every moment, photographed and filmed the way you’ll remember it.";
 
@@ -97,6 +102,11 @@ export default function Hero() {
     <section ref={section} className="hero" aria-label="Palettes & Promises">
       <div className="hero__stage">
         <div className="hero__sky" aria-hidden="true" />
+        {three !== "no" && (
+          <div className="hero__ribbons" aria-hidden="true">
+            <Ribbons speed={0.6} pointerAmount={0.8} hue={RIBBON.hue} saturation={RIBBON.saturation} brightness={RIBBON.brightness} opacity={RIBBON.opacity} />
+          </div>
+        )}
         <p className="hero__name" aria-hidden="true">
           <span>Palettes</span> <span>&amp; Promises</span>
         </p>

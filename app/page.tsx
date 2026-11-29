@@ -19,7 +19,7 @@ export default function Home() {
         <span id="top" />
         <Hero />
         <CouplesIndex projects={projects} id="work" Heading="h2" />
-        <GalleryWheel items={wheelItems()} id="gallery" Heading="h3" />
+        <GalleryWheel items={wheelItems()} id="gallery" Heading="h3" eyebrow="Gallery · hover or tap a photo" auto />
         <Intro />
         <Films projects={projects.filter((p) => p.film).slice(0, 4)} />
         <Services />
