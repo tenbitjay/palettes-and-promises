@@ -2,6 +2,10 @@ name: Deploy preview to GitHub Pages
 
 # Static preview of the site at https://<user>.github.io/<repo>/.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
+#
+# A second version for the client is built from the `aisle-opening` branch into /v2/
+# (https://<user>.github.io/<repo>/v2/). Pages only deploys from main, so pushes to that branch
+# re-run this workflow on main (see v2-redeploy.yml). If the branch is deleted, /v2/ simply drops out.
 on:
   push:
     branches: [main]
@@ -35,6 +39,31 @@ jobs:
       # Pages is static hosting: the enquiry API route can't run there
       - run: rm -rf app/api
       - run: npm run build
+
+      # ---- the client's second version, from the aisle-opening branch, at /v2/
+      - name: Is there a second version?
+        id: v2
+        run: |
+          if git ls-remote --exit-code --heads origin aisle-opening >/dev/null; then echo "build=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.v2.outputs.build == 'true'
+        with:
+          ref: aisle-opening
+          path: v2-src
+      - name: Build the second version into out/v2
+        if: steps.v2.outputs.build == 'true'
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/v2
+          NEXT_PUBLIC_NOINDEX: "1"
+        run: |
+          # build it outside this project's folder, so Next.js doesn't mistake the parent for its root
+          mv v2-src "$RUNNER_TEMP/v2-src"
+          cd "$RUNNER_TEMP/v2-src"
+          npm ci
+          rm -rf app/api
+          npm run build
+          cp -r out "$GITHUB_WORKSPACE/out/v2"
+
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
