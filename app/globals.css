@@ -1259,7 +1259,8 @@ a {
   pointer-events: none;
 }
 
-.couples-index__title h1 {
+.couples-index__title h1,
+.couples-index__title h2 {
   margin: 0;
   font-size: clamp(2.8rem, 6.5vw, 6rem);
   line-height: 1;
@@ -1289,12 +1290,17 @@ a {
   z-index: 3;
   width: var(--w);
   transform: translate(calc(var(--mx) * var(--d) * -60px), calc(var(--my) * var(--d) * -40px));
-  transition: opacity 0.4s ease, filter 0.4s ease;
+  transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
 .couples-index__photos li.is-dim {
   opacity: 0.3;
   filter: grayscale(0.7);
+}
+
+/* the photo under the mouse lifts to the front and zooms in; leaving, it settles back a little faster */
+.couples-index__photos li.is-on {
+  z-index: 6;
 }
 
 .couples-index__photos a {
@@ -1309,16 +1315,31 @@ a {
   aspect-ratio: 1 / var(--r);
   overflow: hidden;
   background: var(--bg-2);
+  transform: scale(1);
+  box-shadow: 0 0 0 rgba(30, 26, 23, 0);
+  /* zoom out (leaving): quick and smooth, even if the mouse flicks away */
+  transition: transform 0.45s cubic-bezier(0.33, 1, 0.68, 1), box-shadow 0.45s ease;
+  will-change: transform;
 }
 
 .couples-index__frame img {
   object-fit: cover;
-  transition: transform 0.6s ease;
+  transform: scale(1.12);
+  transition: transform 0.45s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-.couples-index__photos a:hover img,
-.couples-index__photos a:focus-visible img {
-  transform: scale(1.06);
+/* zoom in (arriving): the frame grows while the photo inside eases back, like a lens pulling focus */
+.couples-index__photos li.is-on .couples-index__frame,
+.couples-index__photos a:focus-visible .couples-index__frame {
+  transform: scale(1.16);
+  box-shadow: 0 34px 60px -28px rgba(30, 26, 23, 0.55);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.7s ease;
+}
+
+.couples-index__photos li.is-on .couples-index__frame img,
+.couples-index__photos a:focus-visible .couples-index__frame img {
+  transform: scale(1);
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .couples-index__label {
@@ -2130,5 +2151,22 @@ button.wheel__card {
   }
   .lightbox__count {
     bottom: 3.3rem;
+  }
+}
+
+/* on the home page, "All work" rises over the opening bouquet as a rounded panel */
+#work.couples-index {
+  position: relative;
+  z-index: 5;
+  margin-top: -40vh;
+  border-radius: 32px 32px 0 0;
+  background: var(--bg);
+  box-shadow: 0 -40px 70px -50px rgba(30, 26, 23, 0.45);
+}
+
+@media (max-width: 760px) {
+  #work.couples-index {
+    margin-top: -25vh;
+    border-radius: 24px 24px 0 0;
   }
 }

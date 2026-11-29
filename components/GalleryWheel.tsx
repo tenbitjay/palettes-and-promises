@@ -24,12 +24,15 @@ export default function GalleryWheel({
   action = "Open gallery",
   onOpen,
   Heading = "h1",
+  id,
 }: {
   items: WheelItem[];
   eyebrow?: string;
   action?: string;
   onOpen?: (index: number) => void;
-  Heading?: "h1" | "h3";
+  Heading?: "h1" | "h2" | "h3";
+  /** Anchor id (on the home page this is #gallery). */
+  id?: string;
 }) {
   const router = useRouter();
   const section = useRef<HTMLElement>(null);
@@ -111,7 +114,7 @@ export default function GalleryWheel({
   const c = items[active];
 
   return (
-    <section ref={section} className="wheel" style={{ height: `${100 + (n - 1) * 55}vh` }} aria-label={eyebrow}>
+    <section ref={section} id={id} className="wheel" style={{ height: `${100 + (n - 1) * 55}vh` }} aria-label={eyebrow}>
       <div className="wheel__stage">
         <p className="wheel__eyebrow eyebrow">{eyebrow}</p>
 

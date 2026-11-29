@@ -14,10 +14,9 @@ export function Header() {
         <nav aria-label="Primary">
           <ul>
             <li><Link href="/#work">Work</Link></li>
+            <li><Link href="/#gallery">Gallery</Link></li>
             <li><Link href="/#films">Films</Link></li>
             <li><Link href="/#services">Services</Link></li>
-            <li><Link href="/work">All work</Link></li>
-            <li><Link href="/gallery">Gallery</Link></li>
           </ul>
         </nav>
         <Link href="/#enquire" className="nav-tab__cta" data-magnetic>Enquire</Link>

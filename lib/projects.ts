@@ -146,3 +146,15 @@ export const mixed: Project[] = (() => {
   for (let i = 0; out.length < total; i++) for (const l of lists) if (l[i]) out.push(l[i]);
   return out;
 })();
+
+/** Every project as a stop on the gallery wheel: its cover, a detail shot, and a link to its gallery. */
+export const wheelItems = () =>
+  projects.map((p) => ({
+    key: p.slug,
+    src: p.cover.src,
+    alt: p.cover.alt,
+    detail: p.photos[0].src,
+    title: p.title,
+    sub: `${p.category} · ${p.place}`,
+    href: projectHref(p),
+  }));

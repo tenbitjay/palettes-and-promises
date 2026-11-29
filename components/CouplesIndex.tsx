@@ -30,7 +30,17 @@ const SPOTS = [
  * Every project as a photo floating round a centred title (after telhaclarke.com.au's "All work" index).
  * Hover a photo to see whose day it was; choose one and it opens out to fill the screen as its gallery loads.
  */
-export default function CouplesIndex({ projects }: { projects: Project[] }) {
+export default function CouplesIndex({
+  projects,
+  id,
+  Heading = "h1",
+}: {
+  projects: Project[];
+  /** Anchor id (on the home page this is #work). */
+  id?: string;
+  /** h1 on its own page, h2 when it is a section of the home page. */
+  Heading?: "h1" | "h2";
+}) {
   const router = useRouter();
   const stage = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -46,8 +56,8 @@ export default function CouplesIndex({ projects }: { projects: Project[] }) {
     let y = 0;
     const tick = () => {
       raf = 0;
-      x += (tx - x) * 0.06;
-      y += (ty - y) * 0.06;
+      x += (tx - x) * 0.09;
+      y += (ty - y) * 0.09;
       el.style.setProperty("--mx", x.toFixed(4));
       el.style.setProperty("--my", y.toFixed(4));
       if (Math.abs(tx - x) + Math.abs(ty - y) > 0.0005) raf = requestAnimationFrame(tick);
@@ -68,13 +78,13 @@ export default function CouplesIndex({ projects }: { projects: Project[] }) {
   const shown = hover === null ? null : projects[hover];
 
   return (
-    <section className="couples-index" aria-labelledby="couples-title">
+    <section id={id} className="couples-index" aria-labelledby="couples-title">
       <div ref={stage} className="couples-index__stage">
         <div className="couples-index__title" aria-live="polite">
           {shown ? (
             <>
               <p className="eyebrow">{shown.category}</p>
-              <h1 id="couples-title">{shown.title}</h1>
+              <Heading id="couples-title">{shown.title}</Heading>
               <p>
                 {shown.place} · {shown.season}
               </p>
@@ -82,9 +92,9 @@ export default function CouplesIndex({ projects }: { projects: Project[] }) {
           ) : (
             <>
               <p className="eyebrow">Weddings · Functions · Corporate</p>
-              <h1 id="couples-title">
+              <Heading id="couples-title">
                 All work<sup>({projects.length})</sup>
-              </h1>
+              </Heading>
               <p>Choose a photo to open its gallery.</p>
             </>
           )}
@@ -96,7 +106,7 @@ export default function CouplesIndex({ projects }: { projects: Project[] }) {
             return (
               <li
                 key={p.slug}
-                className={hover !== null && hover !== i ? "is-dim" : undefined}
+                className={hover === i ? "is-on" : hover !== null ? "is-dim" : undefined}
                 style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--w": `${s.w}vw`, "--r": s.r, "--d": s.d } as React.CSSProperties}
               >
                 <Link
