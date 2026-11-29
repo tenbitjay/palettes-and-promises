@@ -1,6 +1,7 @@
 /* =========================================================================
    Palettes & Promises — weddings, photography & film
-   Light and clean: ivory paper, warm ink, one deep-rose accent; photos and films carry the colour.
+   Light and minimal: ivory paper, warm ink and a pastel-gold accent, with soft pastels (blush, peach, lilac,
+   sage) used sparingly for colour; photos and films carry the rest.
    ========================================================================= */
 
 :root {
@@ -11,8 +12,18 @@
   --ink-soft: #6c625a;
   --ink-faint: #776c63; /* 4.6:1 on the ivory background */
   --line: rgba(30, 26, 23, 0.12);
-  --accent: #a8475a;
-  --accent-soft: #ecd3cf;
+  /* antique gold for text and fills (5.2:1 on the ivory background), pale gold for washes */
+  --accent: #84621f;
+  --accent-soft: #f2e5c6;
+  --gold: #d9b45f;
+  --gold-light: #f3dfa6;
+  --gold-sheen: linear-gradient(100deg, #a77c2c 0%, #d9b45f 35%, #f3dfa6 50%, #c99a43 65%, #8f6a24 100%);
+  /* the pastels */
+  --blush: #f4c4cc;
+  --peach: #f8d6bf;
+  --lilac: #dcd0f0;
+  --sage: #cfe4d4;
+  --pastel-line: linear-gradient(90deg, var(--blush), var(--peach), var(--gold-light), var(--sage), var(--lilac));
   --serif: var(--font-serif), "Cormorant Garamond", Georgia, serif;
   --sans: var(--font-sans), Inter, system-ui, sans-serif;
   --max: 1240px;
@@ -490,6 +501,35 @@ a {
 .aisle__name span {
   font-style: italic;
   color: var(--accent);
+  /* a slow sheen of light passing over the gold ampersand */
+  background: var(--gold-sheen);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: goldSheen 6s ease-in-out 1.8s infinite;
+}
+
+/* a thin pastel rule under the name */
+.aisle__name::after {
+  content: "";
+  display: block;
+  width: min(9rem, 30vw);
+  height: 2px;
+  margin: 0.7rem auto 0;
+  border-radius: 2px;
+  background: var(--pastel-line);
+  opacity: 0.9;
+}
+
+@keyframes goldSheen {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0 0;
+  }
 }
 
 .aisle__hint {
@@ -525,7 +565,8 @@ a {
   width: 3px;
   height: 10px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold-light);
   animation: aisleBead 2.2s var(--ease) 1.4s infinite;
 }
 
@@ -544,7 +585,8 @@ a {
 
 .is-loading .aisle__name,
 .is-loading .aisle__hint,
-.is-loading .aisle__hint i::after {
+.is-loading .aisle__hint i::after,
+.is-loading .aisle__name span {
   animation-play-state: paused;
 }
 
@@ -621,6 +663,12 @@ a {
   justify-content: center;
   flex-wrap: wrap;
   gap: 0.7rem;
+}
+
+.hero__actions .btn:not(.btn--ghost):hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 6px 22px rgba(217, 180, 95, 0.45);
 }
 
 .hero__actions .btn--ghost {
