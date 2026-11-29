@@ -22,6 +22,9 @@ type Layer = {
   rim: number; // how much backlight catches the leaf edges (0–1)
 };
 
+/** An area the leaves keep out of (the headline, subtitle and buttons), in the canvas's own pixels */
+type Clear = { x0: number; y0: number; x1: number; y1: number } | null;
+
 function rng(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -44,7 +47,7 @@ function leaf(ctx: CanvasRenderingContext2D, len: number, kind: number, fill: st
   }
 }
 
-function drawLayer(cv: HTMLCanvasElement, L: Layer) {
+function drawLayer(cv: HTMLCanvasElement, L: Layer, clear: Clear) {
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const W = cv.clientWidth;
   const H = cv.clientHeight;
@@ -59,10 +62,10 @@ function drawLayer(cv: HTMLCanvasElement, L: Layer) {
   // the opening: an oval a little low of centre, taller below than above so the rose and buttons stay clear
   const cx = W / 2;
   const cy = H * 0.52;
-  const rx = W * (narrow ? 0.5 : 0.33);
-  const ryTop = H * (narrow ? 0.5 : 0.56); // the headline sits up here: keep the top middle clear
-  const ryBot = H * (narrow ? 0.6 : 0.72);
-  const scale = Math.min(W, H * 1.6) / 1000; // leaf size follows the screen
+  const rx = W * (narrow ? 0.4 : 0.33);
+  const ryTop = H * (narrow ? 0.44 : 0.56); // the headline sits up here: keep the top middle clear
+  const ryBot = H * (narrow ? 0.56 : 0.72);
+  const scale = narrow ? W / 560 : Math.min(W, H * 1.6) / 1000; // leaf size follows the screen (bigger on phones)
   const dist = (x: number, y: number) => {
     const dx = (x - cx) / rx;
     const dy = (y - cy) / (y < cy ? ryTop : ryBot);
@@ -88,13 +91,23 @@ function drawLayer(cv: HTMLCanvasElement, L: Layer) {
     // more leaves the further out; a ragged rim towards the opening
     if (d < L.edge + (r() - 0.5) * 0.25) continue;
     if (r() > Math.min(1, (d - L.edge + 0.35) * 1.4)) continue;
+    // a cluster may start near the words, but none starts on them
+    const inClear = (px: number, py: number, pad: number) =>
+      !!clear && px > clear.x0 - pad && px < clear.x1 + pad && py > clear.y0 - pad && py < clear.y1 + pad;
+    if (inClear(x, y, 0)) continue;
     placed++;
 
     // a cluster: a short twig reaching in towards the opening, with leaves along it and a fan at the tip
     const inward = Math.atan2(cy - y, cx - x) + (r() - 0.5) * 1.6;
-    const twig = (20 + r() * 50) * scale * 2;
-    const tx = x + Math.cos(inward) * twig;
-    const ty = y + Math.sin(inward) * twig;
+    let twig = (20 + r() * 50) * scale * 2;
+    let tx = x + Math.cos(inward) * twig;
+    let ty = y + Math.sin(inward) * twig;
+    // a twig heading into the words stops short of them
+    for (let k = 0; k < 4 && inClear(tx, ty, 4); k++) {
+      twig *= 0.6;
+      tx = x + Math.cos(inward) * twig;
+      ty = y + Math.sin(inward) * twig;
+    }
     const light = L.light[0] + r() * (L.light[1] - L.light[0]);
     const hue = 140 + r() * 30;
     ctx.strokeStyle = `hsl(${hue - 20} 25% ${Math.max(2, light - 3)}%)`;
@@ -112,6 +125,7 @@ function drawLayer(cv: HTMLCanvasElement, L: Layer) {
       const lx = x + (tx - x) * t;
       const ly = y + (ty - y) * t;
       const len = (L.leafMin + r() * (L.leafMax - L.leafMin)) * scale * 100 * (0.7 + t * 0.4);
+      if (inClear(lx, ly, len * (L.blur ? 0.9 : 0.6))) continue; // no leaf over the words
       const l = light + (r() - 0.5) * 4;
       const fill = `hsl(${hue + (r() - 0.5) * 12} ${18 + r() * 16}% ${Math.max(2, l)}%)`;
       const rim = L.rim && r() < L.rim ? `hsla(${hue - 10} 35% ${l + 22}% / ${0.25 + r() * 0.3})` : null;
@@ -131,12 +145,30 @@ export default function ForestFrame() {
   useEffect(() => {
     const draw = () => {
       const narrow = window.innerWidth < 760;
+      // keep the leaves off the words: the headline, subtitle and buttons, measured where they sit now
+      let clear: Clear = null;
+      const host = far.current?.parentElement?.parentElement;
+      const copy = host?.parentElement?.querySelector(".hero__copy");
+      if (host && copy) {
+        const base = host.getBoundingClientRect();
+        const rects = [...copy.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width && r.height);
+        if (rects.length) {
+          clear = {
+            x0: Math.min(...rects.map((r) => r.left)) - base.left,
+            y0: Math.min(...rects.map((r) => r.top)) - base.top,
+            x1: Math.max(...rects.map((r) => r.right)) - base.left,
+            y1: Math.max(...rects.map((r) => r.bottom)) - base.top,
+          };
+        }
+      }
       if (far.current)
-        drawLayer(far.current, { seed: 11, clusters: narrow ? 110 : 230, leafMin: 0.32, leafMax: 0.55, light: [9, 17], blur: 0, edge: 1, rim: 0.35 });
+        drawLayer(far.current, { seed: 11, clusters: narrow ? 210 : 230, leafMin: 0.32, leafMax: 0.55, light: [9, 17], blur: 0, edge: 1, rim: 0.35 }, clear);
       if (near.current)
-        drawLayer(near.current, { seed: 29, clusters: narrow ? 45 : 90, leafMin: 0.6, leafMax: 1.0, light: [4, 9], blur: narrow ? 2 : 3.5, edge: 1.22, rim: 0 });
+        drawLayer(near.current, { seed: 29, clusters: narrow ? 80 : 90, leafMin: 0.6, leafMax: 1.0, light: [4, 9], blur: narrow ? 2 : 3.5, edge: 1.22, rim: 0 }, clear);
     };
     draw();
+    // the text settles once the fonts arrive: measure again then
+    document.fonts?.ready.then(() => draw());
     let t = 0;
     const onResize = () => {
       window.clearTimeout(t);
