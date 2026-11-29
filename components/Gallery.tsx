@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useRef } from "react";
 import { gallery, type GalleryItem } from "@/lib/site";
-import { Mandala } from "./story/MarigoldSVG";
+import { Mandala } from "./Mandala";
 
 function Tile({ item, i }: { item: GalleryItem; i: number }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -20,6 +21,7 @@ function Tile({ item, i }: { item: GalleryItem; i: number }) {
   };
 
   return (
+    <div className="polaroid-wrap" data-speed={[0.88, 1.08, 0.95, 1.14][i % 4]}>
     <figure
       className={`polaroid tone-${item.tone}`}
       style={{ "--tilt": `${((i * 37) % 7) - 3}deg` } as React.CSSProperties}
@@ -31,10 +33,15 @@ function Tile({ item, i }: { item: GalleryItem; i: number }) {
     >
       <div className="polaroid__media" style={{ aspectRatio: `1 / ${item.ratio}` }}>
         {item.poster ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.poster} alt={`${item.title}, ${item.place}`} loading="lazy" decoding="async" />
+          <Image
+            src={item.poster}
+            alt={item.alt ?? `${item.title}, ${item.place}`}
+            fill
+            sizes="(max-width: 600px) 90vw, (max-width: 1100px) 45vw, 280px"
+            data-zoom="1.3"
+          />
         ) : (
-          <div className="polaroid__placeholder" role="img" aria-label={`${item.title}, ${item.place} (photo coming soon)`}>
+          <div className="polaroid__placeholder" data-zoom="1.3" role="img" aria-label={`${item.title}, ${item.place} (photo coming soon)`}>
             <Mandala size={80} />
           </div>
         )}
@@ -45,13 +52,14 @@ function Tile({ item, i }: { item: GalleryItem; i: number }) {
         <span>{item.place}</span>
       </figcaption>
     </figure>
+    </div>
   );
 }
 
 export default function Gallery() {
   return (
     <section id="gallery" className="section gallery-section">
-      <div className="section-head">
+      <div className="section-head" data-rise>
         <Mandala size={44} className="section-head__orn" />
         <p className="eyebrow">The wall</p>
         <h2>Real weddings, real moments</h2>

@@ -1,5 +1,6 @@
+import Image from "next/image";
 import { experiences, process, services, site, testimonials } from "@/lib/site";
-import { Mandala } from "./story/MarigoldSVG";
+import { Mandala } from "./Mandala";
 
 export function Header() {
   return (
@@ -23,7 +24,7 @@ export function Header() {
 
 function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
   return (
-    <div className="section-head">
+    <div className="section-head" data-rise>
       <Mandala size={44} className="section-head__orn" />
       <p className="eyebrow">{eyebrow}</p>
       <h2>{title}</h2>
@@ -56,6 +57,9 @@ export function Services() {
       <ul className="services">
         {services.map((s) => (
           <li key={s.title} className="card service">
+            <div className="service__photo">
+              <Image src={s.image} alt={s.alt} fill sizes="(max-width: 760px) 90vw, 240px" data-zoom="1.25" />
+            </div>
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" aria-hidden="true">
               {ICONS[s.icon]}
             </svg>
@@ -78,8 +82,13 @@ export function Experiences() {
           <ul>
             {experiences.indian.map((e) => (
               <li key={e.name}>
-                <span className="exp-name">{e.name}</span>
-                <span className="exp-note">{e.note}</span>
+                <span className="exp-photo">
+                  <Image src={e.image} alt={e.alt} fill sizes="96px" />
+                </span>
+                <span className="exp-text">
+                  <span className="exp-name">{e.name}</span>
+                  <span className="exp-note">{e.note}</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -93,8 +102,13 @@ export function Experiences() {
           <ul>
             {experiences.australian.map((e) => (
               <li key={e.name}>
-                <span className="exp-name">{e.name}</span>
-                <span className="exp-note">{e.note}</span>
+                <span className="exp-photo">
+                  <Image src={e.image} alt={e.alt} fill sizes="96px" />
+                </span>
+                <span className="exp-text">
+                  <span className="exp-name">{e.name}</span>
+                  <span className="exp-note">{e.note}</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -115,12 +129,9 @@ export function Testimonials() {
               <p>“{t.quote}”</p>
             </blockquote>
             <div className="testimonial__who">
-              {/* Portrait placeholder — replace with a real couple portrait (AVIF/WebP). */}
+              {/* Placeholder detail photo — replace with the couple's own portrait (with their permission). */}
               <span className="portrait" aria-hidden="true">
-                {t.couple
-                  .split(" & ")
-                  .map((n) => n[0])
-                  .join("&")}
+                <Image src={t.image} alt="" fill sizes="56px" />
               </span>
               <span>
                 <strong>{t.couple}</strong>

@@ -2,6 +2,7 @@ import Enquiry from "@/components/Enquiry";
 import Gallery from "@/components/Gallery";
 import { Experiences, Footer, Header, Process, Services, Testimonials } from "@/components/Sections";
 import ScrollStory from "@/components/story/ScrollStory";
+import ParallaxZoom from "@/components/ParallaxZoom";
 
 export default function Home() {
   return (
@@ -18,6 +19,7 @@ export default function Home() {
         <Enquiry />
       </main>
       <Footer />
+      <ParallaxZoom />
     </>
   );
 }

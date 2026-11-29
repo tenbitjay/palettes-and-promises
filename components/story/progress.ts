@@ -7,12 +7,3 @@ export const range = (p: number, a: number, b: number) => clamp01((p - a) / (b -
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Story beats, as fractions of the hero's scroll length. */
-export const BEATS = {
-  bloom: [0.1, 0.3] as const,
-  flight: [0.3, 0.52] as const,
-  build: [0.34, 0.56] as const,
-  union: [0.56, 0.74] as const,
-  capture: 0.79,
-};

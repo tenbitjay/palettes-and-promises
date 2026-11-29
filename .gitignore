@@ -13,3 +13,6 @@ next-env.d.ts
 
 # Local tooling
 .claude/
+
+# Reference photos (licensed stock, reference only) - never commit or deploy
+ref/
