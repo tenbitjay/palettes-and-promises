@@ -41,8 +41,10 @@ Design references: savvia.es, vansitaaddanki.com, telhaclarke.com.au, carterogun
 
 ## Third-party assets & credits
 
-- Hero background: `RibbonFieldBackground` from [ThreeUI Community](https://github.com/MengTo/threeui)
-  (`@designcodeio/threeui` 1.2.0), MIT licence. Tinted and screen-blended over the pastel sky in `components/hero/Hero.tsx`.
+- Opening screen ("down the aisle"): the veil, heart window, petals and leaf frame are all drawn in code
+  (`components/hero/AisleVeil.tsx`, `ForestFrame.tsx`). The aisle photo is "Heart-shaped floral archway over a garden
+  path" from Unsplash (https://unsplash.com/photos/rfsY03Stekw, Unsplash License), saved as
+  `public/images/experiences/heart-arches*.jpg`.
 
 ### Placeholder photography (replace before launch)
 

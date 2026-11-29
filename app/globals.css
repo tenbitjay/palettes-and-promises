@@ -378,16 +378,26 @@ a {
 /* a pastel sky, the name sliding by in giant letters, and a bouquet growing up into the frame */
 .hero {
   position: relative;
-  height: 190vh;
+  /* the scroll room for the story: veil and heart, the walk down the aisle, then the headline */
+  height: 380vh;
 }
 
 @media (max-width: 760px) {
   .hero {
-    height: 165vh;
+    height: 320vh;
   }
 }
 
+.hero--still {
+  height: 100vh;
+  height: 100svh;
+}
+
 .hero__stage {
+  --hint: 1;
+  --open: 0;
+  --walk: 0;
+  --title: 0;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -395,20 +405,33 @@ a {
   overflow: hidden;
 }
 
+.hero--still .hero__stage {
+  --hint: 0;
+  --open: 1;
+  --title: 1;
+}
+
 /* the anniversary garden photo with an ivory wash (shown still when 3D isn't available, and under the canvas while it loads) */
 .hero__sky {
   position: absolute;
   inset: 0;
   background-color: #f5e6dc;
-  background-position: 53% 45%;
+  background-image: var(--sky);
+  background-position: 50% 60%;
   background-size: cover;
+}
+
+@media (max-width: 760px) {
+  .hero__sky {
+    background-image: var(--sky-sm);
+  }
 }
 
 .hero__sky::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(249, 243, 236, 0.84) 0%, rgba(249, 243, 236, 0.66) 45%, rgba(249, 243, 236, 0.14) 78%);
+  background: linear-gradient(180deg, rgba(249, 243, 236, 0.5) 0%, rgba(249, 243, 236, 0.28) 40%, rgba(249, 243, 236, 0.03) 75%);
 }
 
 .hero__photo {
@@ -419,58 +442,117 @@ a {
   display: block;
 }
 
-/* the name in full, right across the sky behind the bouquet */
-.hero__name {
+/* ---- "down the aisle": the veil with its heart window, the petals, and the name and hint on the veil */
+.aisle__veil,
+.aisle__petals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.aisle__veil {
+  z-index: 3;
+}
+
+.aisle__petals {
+  z-index: 4;
+}
+
+.aisle__intro {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: var(--hint);
+}
+
+.aisle__name {
   position: absolute;
   left: 0;
   right: 0;
-  top: 57%;
+  /* just above the heart (its size follows the screen: see AisleVeil) */
+  bottom: calc(50% + min(15vw, 15vh) * 1.35 + 1.2rem);
   margin: 0;
+  padding: 0 var(--pad);
   font-family: var(--serif);
-  font-size: 8.6vw;
-  font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.015em;
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   text-align: center;
+  color: var(--ink);
+  transform: translate3d(0, calc((1 - var(--hint)) * -3vh), 0);
+  animation: aisleIn 1.6s var(--ease) 0.2s both;
+}
+
+.aisle__name span {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.aisle__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(5vh, 2rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 6px 40px rgba(60, 30, 30, 0.25);
-  pointer-events: none;
+  color: var(--ink-soft);
+  animation: aisleIn 1.6s var(--ease) 0.6s both;
 }
 
-.hero__name span {
-  display: inline-block;
-}
-
-.hero__canvas {
-  position: absolute !important;
-  inset: 0;
-  /* let the mouse through to the ribbon field underneath (the bouquet follows the pointer from window events) */
-  pointer-events: none;
-}
-
-/* ThreeUI ribbon field: the two rules it needs from the library stylesheet */
-/* screen-blended over the pastel sky: its black ground drops out and only the glowing ribbons remain */
-.hero__ribbons {
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: screen;
-}
-
-.hero__ribbons .threeui-background {
+/* a thin line with a bead running down it */
+.aisle__hint i {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 1px;
+  height: 46px;
   overflow: hidden;
+  background: rgba(30, 26, 23, 0.18);
 }
 
-.hero__ribbons .threeui-background > canvas {
+.aisle__hint i::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+  left: -1px;
+  top: -10px;
+  width: 3px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: aisleBead 2.2s var(--ease) 1.4s infinite;
+}
+
+@keyframes aisleIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+@keyframes aisleBead {
+  to {
+    transform: translate3d(0, 58px, 0);
+  }
+}
+
+.is-loading .aisle__name,
+.is-loading .aisle__hint,
+.is-loading .aisle__hint i::after {
+  animation-play-state: paused;
+}
+
+@media (max-width: 760px) {
+  .aisle__name {
+    bottom: calc(50% + min(20vw, 20vh) * 1.35 + 1rem);
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
 }
 
 .hero__copy {
@@ -481,7 +563,38 @@ a {
   z-index: 2;
   padding: 0 var(--pad);
   text-align: center;
-  will-change: opacity, transform;
+  pointer-events: none;
+  transform: translate3d(0, calc((1 - var(--title)) * 4vh), 0);
+}
+
+/* a soft ivory glow behind the words so they read over the roses */
+.hero__copy::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: -1;
+  width: min(980px, 120vw);
+  height: 150%;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgba(249, 243, 236, 0.82), rgba(249, 243, 236, 0.5) 55%, rgba(249, 243, 236, 0));
+  opacity: var(--title);
+  pointer-events: none;
+}
+
+.is-titled .hero__copy,
+.hero__copy:focus-within {
+  pointer-events: auto;
+}
+
+/* a keyboard user tabbing to the buttons early sees them straight away */
+.hero__copy:focus-within {
+  --title: 1;
+}
+
+.hero__copy > p,
+.hero__actions {
+  opacity: clamp(0, calc(var(--title) * 2 - 0.85), 1);
 }
 
 .hero__copy h1 {
@@ -518,14 +631,6 @@ a {
 @media (max-width: 760px) {
   .hero__copy {
     top: 12vh;
-  }
-  .hero__name {
-    top: 53%;
-    font-size: 17vw;
-    white-space: normal;
-  }
-  .hero__name span {
-    display: block;
   }
 }
 
@@ -1920,18 +2025,12 @@ a {
   transform: translate3d(0, 28px, 0);
 }
 
-/* the hero heading rises in word by word */
+/* the hero heading arrives word by word as you reach the end of the aisle */
 .hero__word {
+  --wv: clamp(0, calc(var(--title) * 1.9 - var(--i) * 0.07), 1);
   display: inline-block;
-  animation: rise 1s var(--ease) both;
-  animation-delay: calc(var(--i) * 55ms + 250ms);
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 0.6em, 0);
-  }
+  opacity: var(--wv);
+  transform: translate3d(0, calc((1 - var(--wv)) * 0.55em), 0);
 }
 
 /* ====================================================================== WORK */
@@ -2417,7 +2516,6 @@ html.is-loading body {
   overflow: hidden;
 }
 
-.is-loading .hero__word,
 .is-loading .forest canvas {
   animation-play-state: paused;
 }
@@ -2441,13 +2539,13 @@ html.is-loading body {
 }
 
 .forest__layer--far {
-  transform: translate3d(calc(var(--mx) * -10px), calc(var(--my) * -7px), 0) scale(calc(1 + var(--p) * 0.9));
-  opacity: calc(1 - var(--p) * 1.6);
+  transform: translate3d(calc(var(--mx) * -10px), calc(var(--my) * -7px), 0) scale(calc(1 + var(--walk) * 0.9));
+  opacity: calc(1 - var(--walk) * 1.6);
 }
 
 .forest__layer--near {
-  transform: translate3d(calc(var(--mx) * -24px), calc(var(--my) * -16px), 0) scale(calc(1.02 + var(--p) * 1.8));
-  opacity: calc(1 - var(--p) * 2.2);
+  transform: translate3d(calc(var(--mx) * -24px), calc(var(--my) * -16px), 0) scale(calc(1.02 + var(--walk) * 1.8));
+  opacity: calc(1 - var(--walk) * 2.2);
 }
 
 .forest canvas {

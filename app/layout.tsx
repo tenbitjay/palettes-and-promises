@@ -24,13 +24,15 @@ export const metadata: Metadata = {
   title: `${site.name} — ${site.tagline}`,
   description: site.description,
   alternates: { canonical: absUrl("/") },
+  // client preview copies (e.g. the /v2/ build) stay out of search results
+  ...(process.env.NEXT_PUBLIC_NOINDEX === "1" ? { robots: { index: false, follow: false } } : {}),
   openGraph: {
     title: site.name,
     description: site.description,
     type: "website",
     siteName: site.name,
     url: absUrl("/"),
-    images: [{ url: absUrl(site.shareImage, true), width: 1200, alt: "A garden path under arches of pink roses" }],
+    images: [{ url: absUrl(site.shareImage, true), width: 1200, alt: "A path through heart-shaped arches of pink and purple flowers" }],
   },
   twitter: { card: "summary_large_image", title: site.name, description: site.description, images: [absUrl(site.shareImage, true)] },
 };

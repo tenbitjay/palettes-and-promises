@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { loading, markReady } from "@/lib/loading";
-import { bloomState } from "./BloomScene";
+import { heroState } from "./state";
 
 /*
  * The hero's background photograph — a garden path under arches of roses — given depth (2.5D).
@@ -25,6 +25,7 @@ uniform sampler2D uImg;
 uniform vec2 uRes;
 uniform float uImgAspect, uZoom, uTime, uAlpha;
 uniform vec2 uMouse;
+uniform vec2 uFocus;
 uniform vec3 uWash;
 varying vec2 vUv;
 void main() {
@@ -32,22 +33,25 @@ void main() {
   float sa = uRes.x / uRes.y;
   vec2 fit = sa > uImgAspect ? vec2(1.0, uImgAspect / sa) : vec2(sa / uImgAspect, 1.0);
   vec2 uv = (vUv - 0.5) * fit / 1.12 + 0.5;
-  // depth: far at the end of the path, near towards the edges and the bottom
-  vec2 V = vec2(0.53, 0.57);
-  float d = clamp(length((uv - V) * vec2(1.0, 1.35)) * 1.7 + (0.45 - uv.y) * 0.6, 0.0, 1.0);
+  // depth: far at the end of the path (the vanishing point, uFocus), near towards the edges and the floor
+  vec2 V = uFocus;
+  float d = clamp(length((uv - V) * vec2(1.0, 1.3)) * 1.8 + (V.y - uv.y) * 0.35, 0.0, 1.0);
   // walk forward: near things open out faster than far ones
   float z = uZoom + sin(uTime * 0.25) * 0.012;
   uv = V + (uv - V) / (1.0 + z * (0.35 + 0.9 * d));
   // look around: near things shift more than far ones
   uv += uMouse * vec2(0.032, 0.022) * (d - 0.25);
   vec3 c = texture2D(uImg, clamp(uv, 0.002, 0.998)).rgb;
-  // a soft ivory wash, stronger towards the top where the headline sits
-  c = mix(c, uWash, smoothstep(0.3, 0.92, vUv.y) * 0.72 + 0.12);
+  // a light ivory wash towards the top, where the headline sits (the words carry their own glow too)
+  c = mix(c, uWash, smoothstep(0.45, 0.98, vUv.y) * 0.42 + 0.03);
   c *= mix(0.9, 1.0, smoothstep(1.05, 0.35, length(vUv - 0.5) * 1.35));
   gl_FragColor = vec4(c * uAlpha, uAlpha);
 }`;
 
-export default function PhotoDepth({ src, active }: { src: string; active: boolean }) {
+/**
+ * src: the photo. focus: where its vanishing point is, as fractions of the photo from the top-left (default: centre).
+ */
+export default function PhotoDepth({ src, active, focus = [0.5, 0.5] }: { src: string; active: boolean; focus?: [number, number] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef(active);
   const start = useRef<() => void>(() => {});
@@ -83,6 +87,8 @@ export default function PhotoDepth({ src, active }: { src: string; active: boole
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const uRes = u("uRes"), uImgAspect = u("uImgAspect"), uZoom = u("uZoom"), uTime = u("uTime"), uAlpha = u("uAlpha"), uMouse = u("uMouse");
     gl.uniform3f(u("uWash"), 0.976, 0.953, 0.925);
+    // the shader's y runs bottom-up
+    gl.uniform2f(u("uFocus"), focus[0], 1 - focus[1]);
 
     const tex = gl.createTexture();
     let ready = false;
@@ -128,11 +134,11 @@ export default function PhotoDepth({ src, active }: { src: string; active: boole
       }
       raf = requestAnimationFrame(frame);
       if (!ready) return;
-      mx += (bloomState.mx - mx) * 0.06;
-      my += (bloomState.my - my) * 0.06;
+      mx += (heroState.mx - mx) * 0.06;
+      my += (heroState.my - my) * 0.06;
       const since = loading.revealed ? (now - Math.max(readyAt, loading.revealedAt)) / 1000 : 0;
       const intro = Math.pow(Math.max(0, 1 - since / 2.8), 3); // eases back from a slight push-in on arrival
-      gl.uniform1f(uZoom, intro * 0.16 + bloomState.p * 0.6);
+      gl.uniform1f(uZoom, intro * 0.16 + heroState.walk * 0.85);
       gl.uniform1f(uTime, (now - t0) / 1000);
       gl.uniform2f(uMouse, mx, -my);
       gl.uniform1f(uAlpha, Math.min(1, since / 0.8));

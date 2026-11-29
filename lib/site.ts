@@ -15,7 +15,7 @@ export const site = {
   email: "hello@example.com",
   locations: ["Kochi, India", "Melbourne, Australia"],
   /** the picture shown when the site is shared (WhatsApp, Instagram, iMessage…) */
-  shareImage: asset("/images/experiences/garden.jpg"),
+  shareImage: asset("/images/experiences/heart-arches.jpg"),
 };
 
 export const services = [
