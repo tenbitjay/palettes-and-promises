@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CATEGORIES, type Category, work } from "@/lib/work";
+import { expandInto } from "@/lib/expand";
+import { CATEGORIES, type Category, mixed as work, projectHref } from "@/lib/projects";
 
 type Filter = "All" | Category;
 const FILTERS: Filter[] = ["All", ...CATEGORIES];
@@ -13,6 +15,7 @@ const FILTERS: Filter[] = ["All", ...CATEGORIES];
  * (and press in under a finger); films carry a play badge. The filter chips wrap rather than clip.
  */
 export default function Work() {
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("All");
   const shown = filter === "All" ? work : work.filter((w) => w.category === filter);
 
@@ -42,10 +45,17 @@ export default function Work() {
 
       <ul className="work__grid" key={filter}>
         {shown.map((w, i) => (
-          <li key={w.id} data-reveal className={i % 5 === 0 ? "is-wide" : undefined}>
-            <Link href={w.href} className="work-card" data-tilt data-cursor={w.film ? "Play" : "View"}>
+          <li key={w.slug} data-reveal className={i % 5 === 0 ? "is-wide" : undefined}>
+            <Link
+              href={projectHref(w)}
+              className="work-card"
+              data-tilt
+              data-cursor="Open gallery"
+              onClick={(e) => expandInto(e, projectHref(w), router.push)}
+              onMouseEnter={() => router.prefetch(projectHref(w))}
+            >
               <span className="work-card__media">
-                <Image src={w.image} alt={w.alt} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 33vw" />
+                <Image src={w.cover.src} alt={w.cover.alt} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 33vw" />
                 <span className="work-card__sheen" aria-hidden="true" />
                 {w.film && (
                   <span className="work-card__film">
@@ -59,13 +69,18 @@ export default function Work() {
               <span className="work-card__meta">
                 <strong>{w.title}</strong>
                 <span>
-                  {w.category} · {w.meta}
+                  {w.category} · {w.place}
                 </span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
+      <p className="work__more">
+        <Link href="/work" className="btn btn--ghost">
+          See all work
+        </Link>
+      </p>
       <p className="films__note">Placeholder photos — the studio&rsquo;s own work replaces these.</p>
     </section>
   );

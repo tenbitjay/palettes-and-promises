@@ -4,7 +4,7 @@ import { Films, Intro } from "@/components/HomeSections";
 import ParallaxZoom from "@/components/ParallaxZoom";
 import { Footer, Header, Occasions, Process, Services, Testimonials } from "@/components/Sections";
 import Work from "@/components/Work";
-import { couples } from "@/lib/couples";
+import { projects } from "@/lib/projects";
 
 export default function Home() {
   return (
@@ -15,7 +15,7 @@ export default function Home() {
         <Hero />
         <Intro />
         <Work />
-        <Films couples={couples.slice(0, 4)} />
+        <Films projects={projects.filter((p) => p.film).slice(0, 4)} />
         <Services />
         <Occasions />
         <Testimonials />

@@ -2,8 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Couple } from "@/lib/couples";
+import { expandInto } from "@/lib/expand";
+
+/** One stop on the wheel: a big frame, a small detail shot, and the caption shown when it reaches the middle. */
+export type WheelItem = { key: string; src: string; alt: string; detail: string; title: string; sub: string; href?: string };
 
 const STEP = 0.42; // angle between neighbouring photos on the wheel (radians)
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -11,14 +15,28 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /**
  * The gallery as two slow wheels of photos turning with the scroll (after carterogunsola.com):
  * the big frames roll along an arc on the left, small detail shots counter-turn on the right,
- * and whichever wedding reaches the middle settles there with its name between the two.
+ * and whichever photo reaches the middle settles there with its caption between the two.
+ * Items with an href open that page (growing to full screen); otherwise onOpen(index) is called.
  */
-export default function GalleryWheel({ couples }: { couples: Couple[] }) {
+export default function GalleryWheel({
+  items,
+  eyebrow = "Gallery · scroll to turn",
+  action = "Open gallery",
+  onOpen,
+  Heading = "h1",
+}: {
+  items: WheelItem[];
+  eyebrow?: string;
+  action?: string;
+  onOpen?: (index: number) => void;
+  Heading?: "h1" | "h3";
+}) {
+  const router = useRouter();
   const section = useRef<HTMLElement>(null);
-  const big = useRef<(HTMLAnchorElement | null)[]>([]);
+  const big = useRef<(HTMLElement | null)[]>([]);
   const small = useRef<(HTMLDivElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const n = couples.length;
+  const n = items.length;
 
   useEffect(() => {
     const el = section.current;
@@ -90,37 +108,47 @@ export default function GalleryWheel({ couples }: { couples: Couple[] }) {
     };
   }, [n]);
 
-  const c = couples[active];
+  const c = items[active];
 
   return (
-    <section ref={section} className="wheel" style={{ height: `${100 + (n - 1) * 55}vh` }} aria-label="Gallery">
+    <section ref={section} className="wheel" style={{ height: `${100 + (n - 1) * 55}vh` }} aria-label={eyebrow}>
       <div className="wheel__stage">
-        <p className="wheel__eyebrow eyebrow">Gallery · scroll to turn</p>
+        <p className="wheel__eyebrow eyebrow">{eyebrow}</p>
 
-        {couples.map((cp, i) => (
-          <Link
-            key={cp.slug}
-            href={`/couples/${cp.slug}`}
-            ref={(el) => {
-              big.current[i] = el;
-            }}
-            className="wheel__card"
-            aria-label={`Open ${cp.names}'s gallery`}
-          >
-            <Image src={cp.cover.src} alt={cp.cover.alt} fill sizes="(max-width: 760px) 80vw, 36vw" />
-          </Link>
-        ))}
+        {items.map((it, i) => {
+          const media = <Image src={it.src} alt={it.alt} fill sizes="(max-width: 760px) 80vw, 36vw" />;
+          const setRef = (el: HTMLElement | null) => {
+            big.current[i] = el;
+          };
+          return it.href ? (
+            <Link
+              key={it.key}
+              href={it.href}
+              ref={setRef}
+              className="wheel__card"
+              aria-label={`${action}: ${it.title}`}
+              data-cursor="Open"
+              onClick={(e) => expandInto(e, it.href!, router.push)}
+            >
+              {media}
+            </Link>
+          ) : (
+            <button key={it.key} type="button" ref={setRef} className="wheel__card" aria-label={`${action}: ${it.title}`} data-cursor="View" onClick={() => onOpen?.(i)}>
+              {media}
+            </button>
+          );
+        })}
 
-        {couples.map((cp, i) => (
+        {items.map((it, i) => (
           <div
-            key={`${cp.slug}-detail`}
+            key={`${it.key}-detail`}
             ref={(el) => {
               small.current[i] = el;
             }}
             className="wheel__detail"
             aria-hidden="true"
           >
-            <Image src={cp.photos[0].src} alt="" fill sizes="14vw" />
+            <Image src={it.detail} alt="" fill sizes="14vw" />
           </div>
         ))}
 
@@ -128,13 +156,19 @@ export default function GalleryWheel({ couples }: { couples: Couple[] }) {
           <span className="wheel__count">
             {String(active + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
           </span>
-          <h1 key={c.slug}>{c.names}</h1>
-          <p>
-            {c.place} · {c.season}
-          </p>
-          <Link href={`/couples/${c.slug}`} className="btn btn--small">
-            Open gallery
-          </Link>
+          <Heading key={c.key} className="wheel__title">
+            {c.title}
+          </Heading>
+          <p>{c.sub}</p>
+          {c.href ? (
+            <Link href={c.href} className="btn btn--small" onClick={(e) => expandInto(e, c.href!, router.push)}>
+              {action}
+            </Link>
+          ) : (
+            <button type="button" className="btn btn--small" onClick={() => onOpen?.(active)}>
+              {action}
+            </button>
+          )}
         </div>
       </div>
     </section>

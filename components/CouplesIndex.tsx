@@ -4,31 +4,38 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Couple } from "@/lib/couples";
+import { expandInto } from "@/lib/expand";
+import { type Project, projectHref } from "@/lib/projects";
 
-/** Where each photo floats around the title (percent of the stage) and how wide it is (vw); depth drives the drift. */
+/** Where each photo floats round the title (percent of the stage), how wide (vw), its shape (h/w) and drift depth. */
 const SPOTS = [
-  { x: 5, y: 9, w: 13, r: 1.25, d: 0.6 },
-  { x: 24, y: 3, w: 8.5, r: 0.78, d: 1.2 },
-  { x: 41, y: 12, w: 10.5, r: 1.2, d: 0.8 },
-  { x: 71, y: 5, w: 15, r: 0.72, d: 0.5 },
-  { x: 87, y: 34, w: 9.5, r: 1.3, d: 1.1 },
-  { x: 3, y: 57, w: 15.5, r: 0.8, d: 0.7 },
-  { x: 29, y: 70, w: 9, r: 1.25, d: 1.3 },
-  { x: 63, y: 63, w: 13.5, r: 0.75, d: 0.9 },
+  { x: 3, y: 6, w: 11, r: 1.25, d: 0.6 },
+  { x: 17, y: 1, w: 7.5, r: 0.78, d: 1.2 },
+  { x: 29, y: 9, w: 9, r: 1.2, d: 0.8 },
+  { x: 43, y: 2, w: 7, r: 0.8, d: 1.3 },
+  { x: 56, y: 10, w: 9.5, r: 1.15, d: 0.7 },
+  { x: 72, y: 3, w: 12, r: 0.72, d: 0.5 },
+  { x: 89, y: 16, w: 8.5, r: 1.3, d: 1.1 },
+  { x: 2, y: 40, w: 10, r: 0.8, d: 0.9 },
+  { x: 15, y: 58, w: 8, r: 1.25, d: 1.2 },
+  { x: 79, y: 42, w: 9, r: 0.78, d: 0.8 },
+  { x: 89, y: 62, w: 8.5, r: 1.2, d: 1.0 },
+  { x: 4, y: 73, w: 12, r: 0.75, d: 0.6 },
+  { x: 28, y: 70, w: 9, r: 1.25, d: 1.1 },
+  { x: 47, y: 74, w: 7.5, r: 0.8, d: 1.3 },
+  { x: 63, y: 66, w: 12, r: 0.72, d: 0.7 },
 ];
 
 /**
- * Every couple as a photo floating round a centred title (after telhaclarke.com.au's work index).
- * Hover a photo to see whose wedding it is; choose one and it opens out to fill the screen as their
- * personal gallery loads.
+ * Every project as a photo floating round a centred title (after telhaclarke.com.au's "All work" index).
+ * Hover a photo to see whose day it was; choose one and it opens out to fill the screen as its gallery loads.
  */
-export default function CouplesIndex({ couples }: { couples: Couple[] }) {
+export default function CouplesIndex({ projects }: { projects: Project[] }) {
   const router = useRouter();
   const stage = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
 
-  // the photos drift against the pointer, each at its own depth
+  // the photos drift against the mouse, each at its own depth (idle once caught up; touch screens never move it)
   useEffect(() => {
     const el = stage.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -43,7 +50,6 @@ export default function CouplesIndex({ couples }: { couples: Couple[] }) {
       y += (ty - y) * 0.06;
       el.style.setProperty("--mx", x.toFixed(4));
       el.style.setProperty("--my", y.toFixed(4));
-      // idle once the photos have caught up with the pointer (and on touch screens, which never move it)
       if (Math.abs(tx - x) + Math.abs(ty - y) > 0.0005) raf = requestAnimationFrame(tick);
     };
     const onMove = (e: PointerEvent) => {
@@ -59,29 +65,7 @@ export default function CouplesIndex({ couples }: { couples: Couple[] }) {
     };
   }, []);
 
-  // open out: the chosen photo grows from where it sits to fill the screen, then the couple's page takes over
-  const open = (e: React.MouseEvent<HTMLAnchorElement>, c: Couple) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const img = e.currentTarget.querySelector("img");
-    if (!img) return;
-    e.preventDefault();
-    const r = img.getBoundingClientRect();
-    const cover = document.createElement("div");
-    cover.className = "couples-expand";
-    cover.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-    Object.assign(cover.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    document.body.appendChild(cover);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => Object.assign(cover.style, { left: "0px", top: "0px", width: "100vw", height: "100vh" })),
-    );
-    router.prefetch(`/couples/${c.slug}`);
-    window.setTimeout(() => {
-      router.push(`/couples/${c.slug}`);
-      window.setTimeout(() => cover.remove(), 900);
-    }, 650);
-  };
-
-  const shown = hover === null ? null : couples[hover];
+  const shown = hover === null ? null : projects[hover];
 
   return (
     <section className="couples-index" aria-labelledby="couples-title">
@@ -89,44 +73,52 @@ export default function CouplesIndex({ couples }: { couples: Couple[] }) {
         <div className="couples-index__title" aria-live="polite">
           {shown ? (
             <>
-              <h1 id="couples-title">{shown.names}</h1>
+              <p className="eyebrow">{shown.category}</p>
+              <h1 id="couples-title">{shown.title}</h1>
               <p>
                 {shown.place} · {shown.season}
               </p>
             </>
           ) : (
             <>
+              <p className="eyebrow">Weddings · Functions · Corporate</p>
               <h1 id="couples-title">
-                Our couples<sup>({couples.length})</sup>
+                All work<sup>({projects.length})</sup>
               </h1>
-              <p>Choose a wedding to open its gallery.</p>
+              <p>Choose a photo to open its gallery.</p>
             </>
           )}
         </div>
 
         <ul className="couples-index__photos">
-          {couples.map((c, i) => {
+          {projects.map((p, i) => {
             const s = SPOTS[i % SPOTS.length];
             return (
               <li
-                key={c.slug}
+                key={p.slug}
                 className={hover !== null && hover !== i ? "is-dim" : undefined}
                 style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--w": `${s.w}vw`, "--r": s.r, "--d": s.d } as React.CSSProperties}
               >
                 <Link
-                  href={`/couples/${c.slug}`}
-                  onClick={(e) => open(e, c)}
-                  onMouseEnter={() => setHover(i)}
+                  href={projectHref(p)}
+                  onClick={(e) => expandInto(e, projectHref(p), router.push)}
+                  onMouseEnter={() => {
+                    setHover(i);
+                    router.prefetch(projectHref(p));
+                  }}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(i)}
                   onBlur={() => setHover(null)}
+                  data-cursor="Open"
                 >
                   <span className="couples-index__frame">
-                    <Image src={c.cover.src} alt={c.cover.alt} fill sizes="(max-width: 760px) 45vw, 16vw" />
+                    <Image src={p.cover.src} alt={p.cover.alt} fill sizes="(max-width: 760px) 45vw, 13vw" />
                   </span>
                   <span className="couples-index__label">
-                    <strong>{c.names}</strong>
-                    <span>{c.place}</span>
+                    <strong>{p.title}</strong>
+                    <span>
+                      {p.category} · {p.place}
+                    </span>
                   </span>
                 </Link>
               </li>

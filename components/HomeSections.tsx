@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import type { Couple } from "@/lib/couples";
+import { type Project, projectHref } from "@/lib/projects";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -88,8 +88,8 @@ export function Intro() {
 }
 
 /** Films: one feature film large, a few more beside it. Placeholder posters until the real films are cut. */
-export function Films({ couples }: { couples: Couple[] }) {
-  const [feature, ...rest] = couples;
+export function Films({ projects }: { projects: Project[] }) {
+  const [feature, ...rest] = projects;
   const play = (
     <span className="film__play" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="22" height="22">
@@ -107,29 +107,29 @@ export function Films({ couples }: { couples: Couple[] }) {
         <p>Cinematic films with real voices and music — feature films and teasers for weddings, highlight reels and same-day edits for events and brands.</p>
       </div>
       <div className="films__grid">
-        <Link href={`/couples/${feature.slug}`} className="film film--feature" data-tilt data-cursor="Play">
+        <Link href={projectHref(feature)} className="film film--feature" data-tilt data-cursor="Play">
           <span className="film__poster">
             <Image src={feature.cover.src} alt={feature.cover.alt} fill sizes="(max-width: 760px) 100vw, 62vw" data-zoom="1.12" />
             {play}
           </span>
           <span className="film__meta">
-            <strong>{feature.names}</strong>
+            <strong>{feature.title}</strong>
             <span>
-              {feature.place} · Feature film
+              {feature.place} · {feature.category === "Weddings" ? "Feature film" : "Highlight film"}
             </span>
           </span>
         </Link>
         <ul className="films__list">
           {rest.map((c) => (
             <li key={c.slug}>
-              <Link href={`/couples/${c.slug}`} className="film" data-tilt data-cursor="Play">
+              <Link href={projectHref(c)} className="film" data-tilt data-cursor="Play">
                 <span className="film__poster">
                   <Image src={c.cover.src} alt={c.cover.alt} fill sizes="(max-width: 760px) 100vw, 28vw" />
                   {play}
                 </span>
                 <span className="film__meta">
-                  <strong>{c.names}</strong>
-                  <span>{c.place} · Teaser</span>
+                  <strong>{c.title}</strong>
+                  <span>{c.place} · {c.category === "Weddings" ? "Teaser" : "Highlight film"}</span>
                 </span>
               </Link>
             </li>

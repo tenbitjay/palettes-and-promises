@@ -16,7 +16,7 @@ export function Header() {
             <li><Link href="/#work">Work</Link></li>
             <li><Link href="/#films">Films</Link></li>
             <li><Link href="/#services">Services</Link></li>
-            <li><Link href="/couples">Couples</Link></li>
+            <li><Link href="/work">All work</Link></li>
             <li><Link href="/gallery">Gallery</Link></li>
           </ul>
         </nav>

@@ -228,9 +228,11 @@ function Bouquet({ narrow }: { narrow: boolean }) {
     return { mesh, local, owner, stems, leaves };
   }, [mats, narrow]);
 
-  // loose petals drifting down through the frame
+  // loose petals: a shower that falls once as the page opens, then a steady drift through the frame
   const fall = useMemo(() => {
-    const n = narrow ? 6 : 12;
+    const ambient = narrow ? 14 : 30;
+    const shower = narrow ? 26 : 60;
+    const n = ambient + shower;
     const geo = petalGeometry(narrow);
     const attr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) attr.set([0.85, (i * 0.37) % 1, 4], i * 3);
@@ -243,6 +245,10 @@ function Bouquet({ narrow }: { narrow: boolean }) {
       speed: 0.06 + ((i * 0.53) % 1) * 0.06,
       phase: i * 1.7,
       size: 0.07 + ((i * 0.29) % 1) * 0.05,
+      // shower petals start above the frame at staggered heights and fall once, a little faster
+      once: i >= ambient,
+      y0: 1.9 + ((i * 0.437) % 1) * 3.2,
+      fallSpeed: 0.55 + ((i * 0.71) % 1) * 0.45,
     }));
     return { mesh, seeds };
   }, [mats, narrow]);
@@ -301,8 +307,19 @@ function Bouquet({ narrow }: { narrow: boolean }) {
     const px = lx * halfW;
     const py = -ly * halfH;
     fall.seeds.forEach((s, i) => {
-      const y = 1.9 - (((t * s.speed + s.phase * 0.13) % 1) * 4.2);
-      _v.set(s.x * (narrow ? 0.9 : 2.2) + Math.sin(t * 0.7 + s.phase) * 0.25, y, s.z);
+      let y: number;
+      if (s.once) {
+        y = s.y0 - since * s.fallSpeed;
+        if (y < -2.3) {
+          // fallen past the bottom: tuck it away
+          _m.makeScale(0, 0, 0);
+          fall.mesh.setMatrixAt(i, _m);
+          return;
+        }
+      } else {
+        y = 1.9 - (((t * s.speed + s.phase * 0.13) % 1) * 4.2);
+      }
+      _v.set(s.x * halfW * 0.92 + Math.sin(t * 0.7 + s.phase) * 0.25, y, s.z);
       const dx = _v.x - px;
       const dy = _v.y - py;
       const d2 = dx * dx + dy * dy;

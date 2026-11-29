@@ -45,6 +45,8 @@ html {
 
 body {
   margin: 0;
+  /* full-bleed sections (100vw) never cause sideways scrolling; clip keeps sticky pinning working */
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -1332,7 +1334,10 @@ a {
     left 0.65s cubic-bezier(0.7, 0, 0.2, 1),
     top 0.65s cubic-bezier(0.7, 0, 0.2, 1),
     width 0.65s cubic-bezier(0.7, 0, 0.2, 1),
-    height 0.65s cubic-bezier(0.7, 0, 0.2, 1);
+    height 0.65s cubic-bezier(0.7, 0, 0.2, 1),
+    border-radius 0.65s cubic-bezier(0.7, 0, 0.2, 1),
+    opacity 0.45s ease;
+  pointer-events: none;
 }
 
 @media (max-width: 760px) {
@@ -1492,8 +1497,21 @@ a {
 }
 
 .couple-gallery__head {
-  max-width: 40rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.5rem 2rem;
   margin-bottom: 3rem;
+}
+
+.couple-gallery__head > div:first-child {
+  max-width: 40rem;
+}
+
+@media (max-width: 760px) {
+  .couple-gallery__head {
+    grid-template-columns: 1fr;
+  }
 }
 
 .couple-gallery__head h2 {
@@ -1648,7 +1666,7 @@ a {
   text-align: center;
 }
 
-.wheel__caption h1 {
+.wheel__title {
   margin: 0.4rem 0;
   font-size: clamp(1.8rem, 2.8vw, 2.6rem);
   line-height: 1.05;
@@ -1978,5 +1996,139 @@ a {
 @media (max-width: 760px) {
   .testimonials {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ======================================================= PROJECT GALLERY */
+.couple-gallery__photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--bg-2);
+  cursor: zoom-in;
+}
+
+.couple-gallery__photo img {
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+
+.couple-gallery__photo:hover img,
+.couple-gallery__photo:focus-visible img {
+  transform: scale(1.04);
+}
+
+/* the wheel view runs the full width of the screen */
+.couple-gallery__wheel {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+button.wheel__card {
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.work__more {
+  margin-top: 2.5rem;
+  text-align: center;
+}
+
+/* full-screen photo viewer */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(22, 18, 16, 0.97);
+  color: #fffaf4;
+  touch-action: pan-y;
+  animation: lightboxIn 0.3s ease both;
+}
+
+@keyframes lightboxIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.lightbox__img {
+  position: absolute;
+  inset: 7vh 8vw 10vh;
+  animation: fadeUp 0.35s ease both;
+}
+
+.lightbox__img img {
+  object-fit: contain;
+}
+
+.lightbox__count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.5vh;
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.15em;
+  opacity: 0.8;
+}
+
+.lightbox__btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 250, 244, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 250, 244, 0.08);
+  color: #fffaf4;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.lightbox__btn:hover {
+  background: rgba(255, 250, 244, 0.2);
+}
+
+.lightbox__close {
+  top: 1.2rem;
+  right: 1.2rem;
+}
+
+.lightbox__prev,
+.lightbox__next {
+  top: 50%;
+  margin-top: -24px;
+}
+
+.lightbox__prev {
+  left: 1.2rem;
+}
+
+.lightbox__next {
+  right: 1.2rem;
+}
+
+@media (max-width: 760px) {
+  .lightbox__img {
+    inset: 10vh 0 14vh;
+  }
+  .lightbox__prev,
+  .lightbox__next {
+    top: auto;
+    bottom: 2rem;
+    margin-top: 0;
+  }
+  .lightbox__count {
+    bottom: 3.3rem;
   }
 }

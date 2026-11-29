@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import type { Couple } from "@/lib/couples";
+import type { Project } from "@/lib/projects";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -11,7 +11,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
  * first their names, then the chapter titles drift across in a row — the current one bright —
  * with a few words about each in the corner.
  */
-export default function CoupleChapters({ couple }: { couple: Couple }) {
+export default function CoupleChapters({ project: couple }: { project: Project }) {
   const section = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -77,7 +77,7 @@ export default function CoupleChapters({ couple }: { couple: Couple }) {
   }, [n]);
 
   return (
-    <section ref={section} className="couple-story" style={{ height: `${120 + n * 70}vh` }} aria-label={`${couple.names}'s story`}>
+    <section ref={section} className="couple-story" style={{ height: `${120 + n * 70}vh` }} aria-label={`The story of ${couple.title}`}>
       <div className="couple-story__stage">
         <div ref={img} className="couple-story__img">
           <Image src={couple.cover.src} alt={couple.cover.alt} fill priority sizes="100vw" />
@@ -86,9 +86,9 @@ export default function CoupleChapters({ couple }: { couple: Couple }) {
 
         <div ref={names} className="couple-story__names">
           <p className="eyebrow">
-            {couple.place} · {couple.season}
+            {couple.category} · {couple.place} · {couple.season}
           </p>
-          <h1>{couple.names}</h1>
+          <h1>{couple.title}</h1>
         </div>
 
         <div className="couple-story__track" aria-hidden={active < 0}>
