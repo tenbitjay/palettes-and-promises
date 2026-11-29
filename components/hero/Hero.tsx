@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { asset } from "@/lib/asset";
 import { bloomState } from "./BloomScene";
+import PhotoDepth from "./PhotoDepth";
 
 // three.js only downloads after first paint
 const BloomScene = dynamic(() => import("./BloomScene"), { ssr: false });
@@ -13,7 +15,10 @@ const Ribbons = dynamic(() => import("@designcodeio/threeui/components/RibbonFie
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Tints for the ribbon field so it sits in the blush palette (tuned by eye). */
-const RIBBON = { hue: 140, saturation: 1.1, brightness: 1.5, opacity: 1 };
+const RIBBON = { hue: 140, saturation: 1.1, brightness: 1.4, opacity: 0.42 };
+
+/** "A 25th anniversary": the garden path under arches of roses, behind everything on the opening screen. */
+const HERO_PHOTO = asset("/images/experiences/garden.jpg");
 
 const HEADLINE = "Every moment, photographed and filmed the way you’ll remember it.";
 
@@ -101,8 +106,10 @@ export default function Hero() {
   return (
     <section ref={section} className="hero" aria-label="Palettes & Promises">
       <div className="hero__stage">
-        <div className="hero__sky" aria-hidden="true" />
-        {three !== "no" && (
+        {/* the anniversary garden photo: still here, or given depth and motion when 3D is available */}
+        <div className="hero__sky" aria-hidden="true" style={{ backgroundImage: `url("${HERO_PHOTO}")` }} />
+        {three !== "no" && <PhotoDepth src={HERO_PHOTO} active={active} />}
+        {three === "yes" && (
           <div className="hero__ribbons" aria-hidden="true">
             <Ribbons speed={0.6} pointerAmount={0.8} hue={RIBBON.hue} saturation={RIBBON.saturation} brightness={RIBBON.brightness} opacity={RIBBON.opacity} />
           </div>

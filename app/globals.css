@@ -394,12 +394,28 @@ a {
   overflow: hidden;
 }
 
+/* the anniversary garden photo with an ivory wash (shown still when 3D isn't available, and under the canvas while it loads) */
 .hero__sky {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(60% 45% at 50% 62%, rgba(255, 255, 255, 0.75), transparent 70%),
-    linear-gradient(180deg, #f8eee6 0%, #f5e0da 38%, #f4d3cf 60%, #f9e2cb 100%);
+  background-color: #f5e6dc;
+  background-position: 53% 45%;
+  background-size: cover;
+}
+
+.hero__sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(249, 243, 236, 0.84) 0%, rgba(249, 243, 236, 0.66) 45%, rgba(249, 243, 236, 0.14) 78%);
+}
+
+.hero__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 /* the name in full, right across the sky behind the bouquet */
@@ -417,7 +433,8 @@ a {
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 6px 40px rgba(60, 30, 30, 0.25);
   pointer-events: none;
 }
 
@@ -477,7 +494,12 @@ a {
 .hero__copy p {
   margin: 0 auto 1.6rem;
   max-width: 34rem;
-  color: var(--ink-soft);
+  color: var(--ink);
+  text-shadow: 0 1px 14px rgba(249, 243, 236, 0.9);
+}
+
+.hero__copy h1 {
+  text-shadow: 0 2px 24px rgba(249, 243, 236, 0.85);
 }
 
 .hero__actions {
