@@ -2232,20 +2232,25 @@ button.wheel__card {
   }
 }
 
-/* on the home page, "All work" rises over the opening bouquet as a rounded panel */
-#work.couples-index {
-  position: relative;
+/* on the home page, the gallery wheel rises over the opening screen as a rounded panel */
+.wheel--rise {
   z-index: 5;
   margin-top: -40vh;
   border-radius: 32px 32px 0 0;
-  background: var(--bg);
   box-shadow: 0 -40px 70px -50px rgba(30, 26, 23, 0.45);
 }
 
+.wheel--rise .wheel__stage {
+  border-radius: 32px 32px 0 0;
+}
+
 @media (max-width: 760px) {
-  #work.couples-index {
-    margin-top: -25vh;
+  .wheel--rise,
+  .wheel--rise .wheel__stage {
     border-radius: 24px 24px 0 0;
+  }
+  .wheel--rise {
+    margin-top: -25vh;
   }
 }
 
@@ -2288,4 +2293,96 @@ button.wheel__card {
 
 .wheel__caption {
   transition: opacity 0.2s ease;
+}
+
+/* ---- client photos floating on the opening screen */
+.hero__photos {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.hero__pic {
+  position: absolute;
+  width: var(--w);
+  pointer-events: auto;
+  transform: translate3d(calc(var(--mx) * var(--d) * -34px), calc(var(--my) * var(--d) * -22px - var(--p, 0) * var(--d) * 55vh), 0) rotate(var(--rot));
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+/* the stage carries the pointer (--mx, --my) and scroll (--p) values the photos read; they start at rest */
+.hero__stage {
+  --mx: 0;
+  --my: 0;
+  --p: 0;
+}
+
+.hero__pic--0 { left: 5%; top: 24%; --w: 12vw; --rot: -6deg; --d: 1.2; }
+.hero__pic--1 { left: 13%; top: 60%; --w: 10vw; --rot: 4deg; --d: 0.8; }
+.hero__pic--2 { left: 82%; top: 20%; --w: 11vw; --rot: 5deg; --d: 1; }
+.hero__pic--3 { left: 74%; top: 57%; --w: 12.5vw; --rot: -4deg; --d: 1.3; }
+
+.hero__pic a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero__pic-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 5px solid #fffaf4;
+  border-radius: 6px;
+  background: var(--bg-2);
+  box-shadow: 0 26px 50px -22px rgba(30, 26, 23, 0.55);
+  animation: picIn 1.1s var(--ease) both;
+  animation-delay: calc(0.7s + var(--i) * 0.14s);
+}
+
+.hero__pic-frame img {
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+
+.hero__pic a:hover .hero__pic-frame img,
+.hero__pic a:focus-visible .hero__pic-frame img {
+  transform: scale(1.07);
+}
+
+.hero__pic-cap {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  text-align: center;
+  color: #fffaf4;
+  text-shadow: 0 1px 10px rgba(30, 20, 15, 0.6);
+  animation: picIn 1.1s var(--ease) both;
+  animation-delay: calc(0.9s + var(--i) * 0.14s);
+}
+
+@keyframes picIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.92);
+  }
+}
+
+@media (max-width: 760px) {
+  .hero__pic--0,
+  .hero__pic--2 {
+    display: none;
+  }
+  .hero__pic--1 { left: 4%; top: 71%; --w: 27vw; }
+  .hero__pic--3 { left: 67%; top: 68%; --w: 29vw; }
+  .hero__pic-cap {
+    font-size: 0.82rem;
+  }
 }

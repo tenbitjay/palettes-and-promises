@@ -33,6 +33,7 @@ export default function GalleryWheel({
   Heading = "h1",
   id,
   auto = false,
+  rise = false,
 }: {
   items: WheelItem[];
   eyebrow?: string;
@@ -43,6 +44,8 @@ export default function GalleryWheel({
   id?: string;
   /** Spin on its own to a random photo every second or two (instead of turning with the scroll). */
   auto?: boolean;
+  /** Rise over the section before it as a rounded panel (on the home page, over the opening screen). */
+  rise?: boolean;
 }) {
   const router = useRouter();
   const section = useRef<HTMLElement>(null);
@@ -202,7 +205,7 @@ export default function GalleryWheel({
     <section
       ref={section}
       id={id}
-      className={`wheel${auto ? " wheel--auto" : ""}`}
+      className={`wheel${auto ? " wheel--auto" : ""}${rise ? " wheel--rise" : ""}`}
       style={{ height: auto ? undefined : `${100 + (n - 1) * 55}vh` }}
       aria-label={eyebrow}
       aria-roledescription={auto ? "carousel" : undefined}

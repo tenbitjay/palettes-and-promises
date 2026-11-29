@@ -8,8 +8,9 @@ import { Footer, Header, Occasions, Process, Services, Testimonials } from "@/co
 import { projects, wheelItems } from "@/lib/projects";
 
 /**
- * Home: the opening bouquet, then straight into the work — every project scattered round "All work",
- * then the gallery wheel — and after that the studio itself: intro, films, services and the enquiry form.
+ * Home: the opening garden and bouquet, then straight into the work — the gallery wheel rising over the
+ * opening screen, then every project scattered round "All work" — and after that the studio itself:
+ * intro, films, services and the enquiry form.
  */
 export default function Home() {
   return (
@@ -18,8 +19,8 @@ export default function Home() {
       <main id="main">
         <span id="top" />
         <Hero />
+        <GalleryWheel items={wheelItems()} id="gallery" Heading="h3" eyebrow="Gallery · scroll to turn" rise />
         <CouplesIndex projects={projects} id="work" Heading="h2" />
-        <GalleryWheel items={wheelItems()} id="gallery" Heading="h3" eyebrow="Gallery · scroll to turn" />
         <Intro />
         <Films projects={projects.filter((p) => p.film).slice(0, 4)} />
         <Services />
