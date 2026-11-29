@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env*.local
+.vercel
+
+# Client documents (confidential proposal / brief) — never commit or deploy
+*.pdf
+*.docx
+
+# Local tooling
+.claude/
