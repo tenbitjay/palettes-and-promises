@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/asset";
+import { markPartial, markReady } from "@/lib/loading";
+import ForestFrame from "./ForestFrame";
 import { expandInto } from "@/lib/expand";
 import { projectBySlug, projectHref } from "@/lib/projects";
 import { bloomState } from "./BloomScene";
@@ -52,6 +54,26 @@ export default function Hero() {
       gl = !!(c.getContext("webgl2") || c.getContext("webgl"));
     } catch {}
     if (!reduce && gl) setThree(window.innerWidth < 760 ? "narrow" : "yes");
+    else {
+      markReady("photo");
+      markReady("bloom");
+    }
+    // the floating photos on screen (hidden ones on phones don't count)
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".hero__pic img")).filter((i) => i.offsetParent !== null);
+    if (!imgs.length) markReady("pics");
+    let loaded = 0;
+    const one = () => {
+      loaded++;
+      markPartial("pics", loaded / imgs.length);
+      if (loaded >= imgs.length) markReady("pics");
+    };
+    imgs.forEach((img) => {
+      if (img.complete && img.naturalWidth) one();
+      else {
+        img.addEventListener("load", one, { once: true });
+        img.addEventListener("error", one, { once: true });
+      }
+    });
   }, []);
 
   // the scroll position drives the bloom and the heading; all of it sleeps once the hero is off screen
@@ -155,6 +177,8 @@ export default function Hero() {
         </ul>
 
         {three !== "no" && <BloomScene narrow={three === "narrow"} active={active} />}
+
+        <ForestFrame />
 
         <div ref={copy} className="hero__copy">
           <h1 aria-label={HEADLINE}>

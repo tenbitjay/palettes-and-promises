@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { loading, markReady } from "@/lib/loading";
 import { bloomState } from "./BloomScene";
 
 /*
@@ -99,6 +100,7 @@ export default function PhotoDepth({ src, active }: { src: string; active: boole
       gl.uniform1f(uImgAspect, img.naturalWidth / img.naturalHeight);
       ready = true;
       readyAt = performance.now();
+      markReady("photo");
     };
     img.src = src;
 
@@ -128,7 +130,7 @@ export default function PhotoDepth({ src, active }: { src: string; active: boole
       if (!ready) return;
       mx += (bloomState.mx - mx) * 0.06;
       my += (bloomState.my - my) * 0.06;
-      const since = (now - readyAt) / 1000;
+      const since = loading.revealed ? (now - Math.max(readyAt, loading.revealedAt)) / 1000 : 0;
       const intro = Math.pow(Math.max(0, 1 - since / 2.8), 3); // eases back from a slight push-in on arrival
       gl.uniform1f(uZoom, intro * 0.16 + bloomState.p * 0.6);
       gl.uniform1f(uTime, (now - t0) / 1000);

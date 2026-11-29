@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
+import { loading, markReady } from "@/lib/loading";
 import * as THREE from "three";
 
 /**
@@ -263,7 +264,9 @@ function Bouquet({ narrow }: { narrow: boolean }) {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (start.current === null) start.current = t;
+    // hold at the start until the preloader lifts, so the bouquet grows in (and the petals shower) on screen
+    if (start.current === null || !loading.revealed) start.current = t;
+    markReady("bloom");
     const since = t - start.current;
     const p = bloomState.p;
     // grows up into the frame on arrival, then blooms with the scroll

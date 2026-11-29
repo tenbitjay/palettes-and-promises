@@ -4,6 +4,7 @@ import GalleryWheel from "@/components/GalleryWheel";
 import Hero from "@/components/hero/Hero";
 import { Films, Intro } from "@/components/HomeSections";
 import ParallaxZoom from "@/components/ParallaxZoom";
+import Preloader from "@/components/Preloader";
 import { Footer, Header, Occasions, Process, Services, Testimonials } from "@/components/Sections";
 import { projects, wheelItems } from "@/lib/projects";
 
@@ -15,6 +16,7 @@ import { projects, wheelItems } from "@/lib/projects";
 export default function Home() {
   return (
     <>
+      <Preloader />
       <Header />
       <main id="main">
         <span id="top" />
