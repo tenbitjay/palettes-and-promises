@@ -186,6 +186,16 @@ const _c = new THREE.Color();
 const _p = new THREE.Vector3();
 /** Hands as backlit silhouettes against the sun (after the user's reference clip). */
 const SILHOUETTE = true;
+const SIL_COLOR = new THREE.Color("#0a0706");
+/** Turns a lit material into a flat, unlit silhouette colour (it still dissolves into petals). */
+function flatten(m: THREE.MeshPhysicalMaterial) {
+  m.color.setRGB(0, 0, 0);
+  m.emissive.copy(SIL_COLOR);
+  m.sheen = 0;
+  m.clearcoat = 0;
+  m.specularIntensity = 0;
+  m.envMapIntensity = 0;
+}
 
 function applyAttire(h: HandObj, at: Attire) {
   const lk = (i: number) => (h.side === "bride" ? allPairs[i].bride : allPairs[i].groom);
@@ -212,16 +222,11 @@ function applyAttire(h: HandObj, at: Attire) {
 
   if (SILHOUETTE) {
     // backlit by the setting sun (the reference clip): hands and arms read as near-black shapes
-    h.skin.material.color.setRGB(0.028, 0.02, 0.018);
-    h.skin.material.sheen = 0;
-    h.skin.material.clearcoat = 0;
+    // flat, clean shapes: no shading, gloss or reflections — just a crisp shadow against the sky
     h.skin.uniforms.uHenna.value = 0;
     h.skin.uniforms.uNailA.value = 0;
     h.skin.uniforms.uSil.value = 1;
-    h.forearmMat.color.copy(h.skin.material.color);
-    h.forearmMat.sheen = 0;
-    sm.material.color.setRGB(0.022, 0.018, 0.018);
-    sm.material.sheen = 0;
+    for (const mat of [h.skin.material, h.forearmMat, sm.material]) flatten(mat);
     h.sleeve.scale.set(0.033, 0.95, 0.04); // bare forearms, as in the clip
     h.acc.forEach((a) => (a.root.visible = a.rings.visible = false));
     return;
@@ -772,14 +777,18 @@ function Rig() {
     const pass = passAt(p);
     const k = aisleAt(p);
     const yC = 0.035 * S; // height of the joined hands
-    // looking out to sea with the hands in front of us, the sun low behind them
-    pos.set(0, yC, HZ + CAM_D * (narrow ? 1.2 : 1));
+    // parallax push-in from the first scroll (as on the reference site): the foliage frame close to the
+    // lens grows far faster than the hands and the sea behind it
+    const dist = CAM_D * (narrow ? 1.2 : 1) * lerp(1, 0.84, smooth(range(p, STORY_START, TL.shakeEnd)));
+    // the camera sits a little below the hands, so they hold against the bright sky with the sun between them
+    const lift = Math.tan(SUN_EL);
+    pos.set(0, yC - lift * dist, HZ + dist);
     // zoom, stage 1: accelerate into the joined hands
     pos.lerp(_p.set(0, yC, HZ - 0.5), pass);
     // stage 2: out over the sea to the island aisle
     pos.lerp(narrow ? _p.set(0, 0.25, 5.4 + AISLE_Z) : _p.set(0, -0.05, 3.1 + AISLE_Z), k);
     pos.x += Math.sin(t * 0.25) * lerp(0.03, 0.12, k);
-    look.set(0, yC * 0.6, HZ - 20).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6 + AISLE_Z), k);
+    look.set(0, yC + lift * 20 * (1 - pass * 0.85), HZ - 20).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6 + AISLE_Z), k);
     state.camera.position.copy(pos);
     state.camera.lookAt(look);
   });
@@ -795,6 +804,160 @@ function Rig() {
 }
 
 /* =========================================================== KEY LIGHT */
+
+/* ============================================================ FOLIAGE FRAME */
+
+/** A leaf silhouette (ovate blade with a pointed tip and a short stalk), base at the origin, pointing +y. */
+function leafGeometry() {
+  const blade = new THREE.Shape();
+  blade.moveTo(0, 0);
+  blade.bezierCurveTo(0.44, 0.16, 0.52, 0.64, 0, 1);
+  blade.bezierCurveTo(-0.52, 0.64, -0.44, 0.16, 0, 0);
+  const stalk = new THREE.Shape();
+  stalk.moveTo(-0.025, -0.28);
+  stalk.lineTo(0.025, -0.28);
+  stalk.lineTo(0.02, 0.04);
+  stalk.lineTo(-0.02, 0.04);
+  return new THREE.ShapeGeometry([blade, stalk], 6);
+}
+
+/**
+ * Dark foliage framing the first frame, close to the lens (the reference site's foreground layer).
+ * Branches reach in from the left, right and top edges; as the camera pushes in they swell past
+ * the edges of the screen far faster than the hands and the sea behind — the parallax zoom.
+ */
+function Foliage({ small }: { small: boolean }) {
+  const size = useThree((s) => s.size);
+  const aspect = Math.round((size.width / size.height) * 20) / 20;
+  const group = useRef<THREE.Group>(null);
+
+  const built = useMemo(() => {
+    const r = rng(77);
+    const narrow = aspect < 0.9;
+    const { S } = layout(aspect);
+    const yC = 0.035 * S;
+    const lift = Math.tan(SUN_EL);
+    const dist0 = CAM_D * (narrow ? 1.2 : 1);
+    // the opening camera, so the frame can be laid out in screen terms
+    const cam = new THREE.PerspectiveCamera(); // (a camera looks down its -z, like the real one)
+    cam.position.set(0, yC - lift * dist0, HZ + dist0);
+    cam.lookAt(0, yC + lift * 20, HZ - 20);
+    cam.updateMatrixWorld();
+
+    const mat = new THREE.MeshBasicMaterial({ color: "#060403", side: THREE.DoubleSide, fog: false });
+    const leafGeo = leafGeometry();
+    const twigGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    const maxLeaves = small ? 900 : 1500;
+    const leaves = new THREE.InstancedMesh(leafGeo, mat, maxLeaves);
+    const twigs = new THREE.InstancedMesh(twigGeo, mat, maxLeaves);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const qz = new THREE.Quaternion();
+    const qt = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const Z = new THREE.Vector3(0, 0, 1);
+    const X = new THREE.Vector3(1, 0, 0);
+    let nl = 0;
+    let nt = 0;
+
+    // where branches come from: mostly the sides, some from the top, a few from the bottom corners
+    const branches = small ? 46 : 78;
+    for (let b = 0; b < branches && nl < maxLeaves - 24; b++) {
+      const d = 1.9 + r() * 1.6; // distance from the lens (depth layers → parallax within the frame)
+      const hh = Math.tan(((FOV / 2) * PI) / 180) * d;
+      const hw = hh * aspect;
+      const short = Math.min(hh, hw * 1.4); // leaf scale follows the narrow side of the screen
+      const pick = r();
+      let x: number, y: number, ang: number, len: number;
+      if (pick < 0.36) {
+        x = -hw * 1.03;
+        y = (r() * 2 - 1) * hh;
+        ang = -PI / 2 + (r() - 0.5) * 1.3; // pointing right, into the frame
+        len = hw * (0.16 + r() * 0.42);
+      } else if (pick < 0.72) {
+        x = hw * 1.03;
+        y = (r() * 2 - 1) * hh;
+        ang = PI / 2 + (r() - 0.5) * 1.3;
+        len = hw * (0.16 + r() * 0.42);
+      } else if (pick < 0.92) {
+        x = (r() * 2 - 1) * hw;
+        y = hh * 1.03;
+        ang = PI + (r() - 0.5) * 1.2; // hanging down
+        len = short * (0.12 + r() * 0.3);
+      } else {
+        x = (r() < 0.5 ? -1 : 1) * hw * (0.6 + r() * 0.5);
+        y = -hh * 1.03;
+        ang = (x < 0 ? -1 : 1) * (0.5 + r() * 0.4);
+        len = short * (0.15 + r() * 0.3);
+      }
+      const bend = (r() - 0.5) * 1.4;
+      const leafLen = short * (0.09 + r() * 0.07);
+      const steps = 7 + Math.floor(r() * 7);
+      let cx = x;
+      let cy = y;
+      let a = ang;
+      for (let s = 0; s < steps && nl < maxLeaves - 2; s++) {
+        const seg = len / steps;
+        const nx = cx - Math.sin(a) * seg;
+        const ny = cy + Math.cos(a) * seg;
+        // the twig
+        if (nt < maxLeaves) {
+          p.set(cx, cy, -d);
+          qz.setFromAxisAngle(Z, a);
+          q.copy(cam.quaternion).multiply(qz);
+          cam.localToWorld(p);
+          m.compose(p, q, sc.set(short * 0.012 * (1 - (s / steps) * 0.6), seg * 1.05, 1));
+          twigs.setMatrixAt(nt++, m);
+        }
+        // a pair of leaves, alternating, shrinking towards the tip
+        const taper = 1 - (s / steps) * 0.45;
+        for (const side of [-1, 1]) {
+          if (r() < 0.12) continue;
+          const la = a + side * (0.5 + r() * 0.6);
+          p.set(nx, ny, -d + (r() - 0.5) * 0.08);
+          qz.setFromAxisAngle(Z, la);
+          qt.setFromAxisAngle(X, (r() - 0.5) * 1.1); // some leaves turn away (foreshortened)
+          q.copy(cam.quaternion).multiply(qz).multiply(qt);
+          cam.localToWorld(p);
+          const L = leafLen * taper * (0.75 + r() * 0.5);
+          m.compose(p, q, sc.set(L * (0.75 + r() * 0.3), L, L));
+          leaves.setMatrixAt(nl++, m);
+        }
+        cx = nx;
+        cy = ny;
+        a += bend / steps;
+      }
+      // a leaf at the tip
+      p.set(cx, cy, -d);
+      qz.setFromAxisAngle(Z, a);
+      q.copy(cam.quaternion).multiply(qz);
+      cam.localToWorld(p);
+      m.compose(p, q, sc.setScalar(leafLen * 0.8));
+      leaves.setMatrixAt(nl++, m);
+    }
+    leaves.count = nl;
+    twigs.count = nt;
+    leaves.frustumCulled = twigs.frustumCulled = false;
+    return { leaves, twigs };
+  }, [aspect, small]);
+
+  useFrame((state) => {
+    const g = group.current;
+    if (!g) return;
+    g.visible = story.p < TL.pass;
+    const t = state.clock.elapsedTime;
+    // a breath of wind
+    g.position.set(Math.sin(t * 0.5) * 0.006, Math.sin(t * 0.37 + 1) * 0.004, 0);
+  });
+
+  return (
+    <group ref={group}>
+      <primitive object={built.twigs} />
+      <primitive object={built.leaves} />
+    </group>
+  );
+}
 
 /**
  * An invisible key light that rides with the camera, just above the top of the frame: it lights the hands,
@@ -871,7 +1034,9 @@ const SUNSET = {
   sun: "#fff0c2",
 };
 /** Direction to the low sun, straight ahead beyond the hands (shared by the sky and the sea's reflection). */
-const SUN_DIR = new THREE.Vector3(0, 0.008, -1).normalize();
+/** Height of the low sun above the horizon (radians): it sits right behind the joined hands. */
+const SUN_EL = 0.14;
+const SUN_DIR = new THREE.Vector3(0, Math.sin(SUN_EL), -Math.cos(SUN_EL));
 
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -1026,7 +1191,7 @@ function Seascape({ small }: { small: boolean }) {
       const z = AISLE_Z - 2 + Math.sin(ang) * rad * 1.1;
       if (Math.abs(x) < 5.2 && z > AISLE_Z - 10) continue; // the aisle and the view of it stay open
       if (Math.abs(x) < 3.2) continue; // a gap behind the aisle: the setting sun shines through it, between the hands
-      const h = 4 + r() * 5;
+      const h = 3 + r() * 3.5; // low enough to stay under the hands and the sun in the first frame
       p.set(x, FLOOR + h * 0.18, z);
       m.compose(p, q.identity(), sc.set(0.8 + h * 0.04, h * 0.36, 0.8 + h * 0.04));
       trunks.setMatrixAt(placed, m);
@@ -1046,20 +1211,52 @@ function Seascape({ small }: { small: boolean }) {
     crowns.computeBoundingSphere();
     trunks.computeBoundingSphere();
 
-    // far islands on the horizon (they fade into the sunset haze)
-    const far = new THREE.MeshStandardMaterial({ color: "#2a1a1e", roughness: 1 });
     const islands: THREE.Mesh[] = [];
-    const spots: [number, number, number, number, number][] = [
-      [-70, -210, 55, 9, 18],
-      [-24, -250, 30, 6, 12],
-      [38, -230, 45, 11, 16],
-      [95, -270, 60, 8, 20],
-      [-120, -280, 70, 12, 22],
+    // headlands round a bay, layer behind layer, each paler with distance (aerial perspective);
+    // the middle stays open for the sun
+    const ridges: [number, string, number, number][] = [
+      [-310, "#c47a4c", 34, 1.3],
+      [-240, "#93553b", 26, 2.7],
+      [-180, "#5a3330", 19, 4.1],
+      [-130, "#2a191b", 12, 5.6],
     ];
-    for (const [x, z, w, h, d] of spots) {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, PI * 2, 0, PI / 2), far);
-      mesh.scale.set(w, h, d);
-      mesh.position.set(x, SEA - 0.5, z);
+    for (const [z, color, hMax, seed] of ridges) {
+      const gap = Math.abs(z) * 0.16;
+      const shape = new THREE.Shape();
+      const W = 520;
+      shape.moveTo(-W, SEA - 1);
+      for (let x = -W; x <= W; x += 4) {
+        const bay = THREE.MathUtils.smoothstep(Math.abs(x), gap * 0.5, gap * 1.7);
+        const n = 0.55 + 0.25 * Math.sin(x * 0.013 + seed) + 0.15 * Math.sin(x * 0.041 + seed * 2) + 0.05 * Math.sin(x * 0.13 + seed * 3);
+        shape.lineTo(x, SEA - 1 + hMax * n * bay);
+      }
+      shape.lineTo(W, SEA - 1);
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, fog: false }));
+      mesh.position.z = z;
+      islands.push(mesh);
+    }
+    // sea stacks standing in the water
+    const rock = new THREE.MeshStandardMaterial({ color: "#1b1413", roughness: 1, flatShading: true });
+    const stacks: [number, number, number, number][] = [
+      [-17, -30, 2.4, 6],
+      [13, -46, 1.8, 4.2],
+      [-36, -84, 4, 10],
+      [30, -100, 3, 7.5],
+    ];
+    for (const [x, z, w, h] of stacks) {
+      const g = new THREE.CylinderGeometry(0.55, 1, 1, 9, 5);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        // a smooth function of the angle, so the seam's duplicated vertices stay together
+        const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+        const yy = pos.getY(i);
+        const k = 0.86 + 0.12 * Math.sin(ang * 3 + yy * 5 + x) + 0.08 * Math.sin(ang * 7 - yy * 9 + z);
+        pos.setXYZ(i, pos.getX(i) * k, yy, pos.getZ(i) * k);
+      }
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, rock);
+      mesh.scale.set(w, h, w);
+      mesh.position.set(x, SEA + h / 2 - 0.4, z);
       islands.push(mesh);
     }
     return { island, crowns, trunks, islands };
@@ -1131,6 +1328,7 @@ export default function HandsScene({ active, onReady }: { active: boolean; onRea
       <KeyLight shadows={!small} />
       <Seascape small={small} />
       <Hands onReady={onReady} />
+      <Foliage small={small} />
       <Petals count={petals} castShadows={false} />
       <Aisle />
     </Canvas>

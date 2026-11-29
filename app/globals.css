@@ -219,6 +219,33 @@ img {
   text-underline-offset: 5px;
 }
 
+/* over the hero (desktop): no logo (the title card is the logo), links spread evenly across the top */
+@media (min-width: 761px) {
+  .site-header .brand,
+  .site-header .header-enquire {
+    transition: opacity 0.4s ease;
+  }
+
+  .hero-in-view .site-header .brand {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero-in-view .site-header nav {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(64vw, 860px);
+  }
+
+  .hero-in-view .site-header nav ul {
+    justify-content: space-between;
+    font-size: 0.82rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+}
+
 @media (max-width: 760px) {
   .site-header nav {
     display: none;
@@ -229,7 +256,7 @@ img {
 
 .story {
   position: relative;
-  height: 600vh;
+  height: 400vh;
   background: #000000;
 }
 
@@ -325,6 +352,89 @@ img {
 
 .story__promise {
   top: 12vh;
+}
+
+/* the title card over the opening frame: centred and large, like the reference site's logo */
+.story__title {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  padding: 0 1.25rem 6vh;
+  text-align: center;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.story__kicker {
+  margin: 0 0 0.6rem;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.15rem, 2.6vw, 2rem);
+  color: #ffd9a8;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.story__title h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(2.6rem, 9.5vw, 8rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff7ec;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45);
+}
+
+.story__title h1 span {
+  font-style: italic;
+  font-weight: 500;
+  text-transform: none;
+  color: #ffd9a8;
+}
+
+/* scroll cue: a mouse with a rolling wheel, bottom centre */
+.story__cue {
+  position: absolute;
+  left: 50%;
+  bottom: 3.5vh;
+  z-index: 3;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.story__mouse {
+  display: block;
+  width: 24px;
+  height: 38px;
+  border: 2px solid rgba(255, 247, 236, 0.85);
+  border-radius: 14px;
+  position: relative;
+}
+
+.story__mouse::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 3px;
+  height: 7px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff7ec;
+  animation: wheel 1.6s ease-in-out infinite;
+}
+
+@keyframes wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(11px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__mouse::after { animation: none; }
 }
 
 .story__promise h2 {

@@ -58,6 +58,7 @@ export default function ScrollStory() {
   const promise = useRef<HTMLDivElement>(null);
   const finale = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
+  const cue = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("pending");
   const [load3D, setLoad3D] = useState(false);
   const [ready, setReady] = useState(false);
@@ -111,7 +112,16 @@ export default function ScrollStory() {
 
         show(intro.current, 1 - smooth(range(p, 0.018, TL.introEnd)));
         show(caption.current, windowOpacity(p, TL.introEnd - 0.004, TL.cultEnd + 0.004));
-        show(promise.current, windowOpacity(p, SHOW_TRADITIONS ? TL.cultEnd + 0.02 : STORY_START - 0.02, TL.shakeEnd + 0.004));
+        if (SHOW_TRADITIONS) show(promise.current, windowOpacity(p, TL.cultEnd + 0.02, TL.shakeEnd + 0.004));
+        else if (promise.current) {
+          // the title rises, grows a little and fades as the hands come in
+          const k = smooth(range(p, STORY_START + 0.002, STORY_START + 0.02));
+          const el = promise.current;
+          el.style.opacity = (1 - k).toFixed(3);
+          el.style.visibility = k > 0.99 ? "hidden" : "visible";
+          el.style.transform = `translateY(${(-k * 18).toFixed(2)}vh) scale(${(1 + k * 0.12).toFixed(3)})`;
+        }
+        if (cue.current) cue.current.style.opacity = (1 - smooth(range(p, STORY_START, STORY_START + 0.01))).toFixed(3);
         show(finale.current, windowOpacity(p, TL.flash + 0.012, 1.2));
         // on the landing frame, tell people the story goes both ways
         if (STORY_ENTRY > STORY_START) show(hint.current, windowOpacity(p, STORY_ENTRY - 0.012, STORY_ENTRY + 0.006, 0.006));
@@ -232,8 +242,22 @@ export default function ScrollStory() {
           </>
         )}
 
-        <div ref={promise} className="story__promise" style={SHOW_TRADITIONS ? { opacity: 0, visibility: "hidden" } : undefined}>
-          {SHOW_TRADITIONS ? <h2>Every tradition. One promise.</h2> : <h1>Every tradition. One promise.</h1>}
+        {SHOW_TRADITIONS ? (
+          <div ref={promise} className="story__promise" style={{ opacity: 0, visibility: "hidden" }}>
+            <h2>Every tradition. One promise.</h2>
+          </div>
+        ) : (
+          // the title card over the opening frame (centred, as on the reference site); it lifts away as you scroll
+          <div ref={promise} className="story__title">
+            <p className="story__kicker">Every tradition. One promise.</p>
+            <h1>
+              Palettes <span>&amp;</span> Promises
+            </h1>
+          </div>
+        )}
+
+        <div ref={cue} className="story__cue" aria-hidden="true">
+          <span className="story__mouse" />
         </div>
 
         <div ref={finale} className="story__finale" style={{ opacity: 0, visibility: "hidden" }}>
