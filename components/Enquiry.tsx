@@ -9,28 +9,11 @@ import { STATIC_SITE } from "@/lib/asset";
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 type Status = { kind: "idle" | "sending" | "ok" | "error"; msg?: string };
 
-function PetalRing() {
-  const n = 28;
-  return (
-    <svg className="petal-ring" viewBox="-100 -100 200 200" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <path
-          key={i}
-          className="petal-ring__petal"
-          style={{ "--i": i, "--a": `${(i / n) * 360}deg` } as React.CSSProperties}
-          d="M0 -86 C 6 -90, 7 -98, 0 -104 C -7 -98, -6 -90, 0 -86 Z"
-          fill={["#FFD8A8", "#F4C2C2", "#D9CCEB", "#CDE5D7"][i % 4]}
-        />
-      ))}
-    </svg>
-  );
-}
-
 export default function Enquiry() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const ref = useRef<HTMLElement>(null);
 
-  // "Your Turn": the petals gather into a ring once the form scrolls into view.
+  // the form fades up once it scrolls into view
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -72,11 +55,10 @@ export default function Enquiry() {
     <section id="enquire" ref={ref} className="section enquiry-section">
       {SITE_KEY && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="lazyOnload" />}
       <div className="enquiry">
-        <PetalRing />
         <div className="enquiry__inner">
-          <p className="eyebrow">VI · Your Turn</p>
-          <h2>Let&rsquo;s make your moment.</h2>
-          <p className="enquiry__lede">Tell us a little about your day. We reply within one working day.</p>
+          <p className="eyebrow">Enquire</p>
+          <h2>Tell us about your day.</h2>
+          <p className="enquiry__lede">Planning, photography, film — or all three. We reply within one working day.</p>
 
           <form className="form" onSubmit={onSubmit} noValidate={false}>
             <div className="form__row">
@@ -109,6 +91,7 @@ export default function Enquiry() {
                   <option>Traditional Indian</option>
                   <option>Australian garden / beach / vineyard</option>
                   <option>Fusion</option>
+                  <option>Photography &amp; film only</option>
                   <option>Not sure yet</option>
                 </select>
               </label>

@@ -26,21 +26,20 @@ Copy `.env.example` → `.env.local` and fill in keys (never commit them).
 | `lib/site.ts` | **All copy, contact details and gallery entries — edit here** |
 | `next.config.ts` | CSP, HSTS and other security headers |
 
-## Hero story
+## Site structure
 
-`components/story/HandsScene.tsx` — a bride's hand (left) and groom's hand (right) reach for each other while
-their attire changes through 24 wedding traditions (`lib/cultures.ts`: skin tone, sleeve fabric, henna, bangles,
-rings, threads, beads). They clasp and shake, burst into rose petals, and the petals settle into a lantern-lit
-aisle with camera flashes and the couple (white gown, black suit) in the middle. Scroll timing: `components/story/timeline.ts`.
+- **Home** — `components/hero/`: a pastel sky, the name sliding by in giant letters and a 3D rose bouquet
+  (petals shaped in a shader, no image assets) that grows into view and blooms on scroll. Then a white panel with a
+  curved top rises over it (`HomeSections.tsx → Intro`), films, services, selected weddings, testimonials and the
+  enquiry form.
+- **/couples** — every couple as a photo floating round a centred title; each opens into
+- **/couples/[slug]** — the couple's personal gallery: cover held full screen while their story slides by, then
+  their photos. Couples are generated from `lib/couples.ts`.
+- **/gallery** — photos turning on two wheels as you scroll.
+
+Design references: savvia.es, vansitaaddanki.com, telhaclarke.com.au, carterogunsola.com (layout ideas only).
 
 ## Third-party assets & credits
-
-- `public/models/hands/right.glb` — "generic-hand" model contributed by Meta to the
-  [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) project
-  (`@webxr-input-profiles/assets` 1.0.20), © W3C contributors, used under the
-  [W3C Software and Document License](https://www.w3.org/Consortium/Legal/copyright-software).
-- `public/textures/rose-petal-detail.jpg` — derived from "Wild rose, macro" by Topher,
-  [WordPress Photo Directory](https://wordpress.org/photos/photo/4696324add/), CC0.
 
 ### Placeholder photography (replace before launch)
 
