@@ -254,8 +254,6 @@ img {
   position: absolute;
   inset: 0;
   background:
-    /* spill from the corner light */
-    radial-gradient(55% 60% at 0% 0%, rgba(255, 244, 228, 0.16), transparent 70%),
     /* a whisper of the current tradition's colour, low on the stage */
     #000000;
   transition: background 0.8s ease;

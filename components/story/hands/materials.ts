@@ -27,6 +27,8 @@ export type SkinUniforms = {
   uNail: { value: THREE.Color };
   uNailA: { value: number };
   uDissolve: { value: number };
+  /** 1 = backlit silhouette: every tone (palms and nails included) goes to the material colour. */
+  uSil: { value: number };
 };
 
 export function makeSkinMaterial(tips: THREE.Vector3[], knuckles: THREE.Vector3[]) {
@@ -48,6 +50,7 @@ export function makeSkinMaterial(tips: THREE.Vector3[], knuckles: THREE.Vector3[
     uNail: { value: new THREE.Color("#e9b9b3") },
     uNailA: { value: 0 },
     uDissolve: { value: 0 },
+    uSil: { value: 0 },
   };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -60,7 +63,7 @@ export function makeSkinMaterial(tips: THREE.Vector3[], knuckles: THREE.Vector3[
         `#include <common>
 varying vec3 vBind; varying vec3 vBindN;
 uniform vec3 uTips[5]; uniform vec3 uKnuckles[14]; uniform float uHenna; uniform float uHennaStyle; uniform vec3 uHennaColor;
-uniform vec3 uNail; uniform float uNailA; uniform float uDissolve;
+uniform vec3 uNail; uniform float uNailA; uniform float uDissolve; uniform float uSil;
 ${NOISE}
 float ringLine(float r, float s, float w){ float d = abs(fract(r / s + 0.5) - 0.5) * s; return 1.0 - smoothstep(w, w * 1.8, d); }`,
       )
@@ -136,7 +139,8 @@ float nail = (1.0 - smoothstep(0.0062, 0.0078, nailD)) * smoothstep(0.25, 0.65, 
 vec3 natural = diffuseColor.rgb * vec3(1.06, 0.93, 0.93) + vec3(0.1, 0.07, 0.07);
 natural = mix(natural, vec3(0.95, 0.9, 0.86), (1.0 - smoothstep(-0.004, -0.001, tipV.y)) * 0.6);
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(natural, uNail, uNailA), nail * (1.0 - clamp(hm * uHenna, 0.0, 1.0) * 0.6));
-float skinGloss = nail;`,
+float skinGloss = nail;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuse, uSil);`,
       )
       .replace(
         "#include <roughnessmap_fragment>",

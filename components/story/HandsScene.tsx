@@ -15,7 +15,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { allPairs, cultures, type Accessory, type HandLook } from "@/lib/cultures";
 import { asset } from "@/lib/asset";
 import { easeInOut, lerp, range, smooth, story } from "./progress";
-import { aisleAt, attireAt, nightAt, passAt, TL, type Attire } from "./timeline";
+import { aisleAt, attireAt, nightAt, passAt, STORY_START, TL, type Attire } from "./timeline";
 import { HandRig, mixPose, emptyPose, POSES, WRIST } from "./hands/rig";
 import {
   flashTexture,
@@ -37,7 +37,7 @@ const COUPLE_Z = -3;
 /** The hands stand this far in front of the aisle, so the aisle is seen through the heart. */
 const HZ = 4.5;
 /** How far beyond the heart the aisle sits, deep in a forest clearing. */
-const AISLE_Z = -30;
+const AISLE_Z = -60;
 const CAM_D = 6;
 const FOV = 35;
 
@@ -184,6 +184,8 @@ function buildHand(src: THREE.Object3D, side: "bride" | "groom"): HandObj {
 
 const _c = new THREE.Color();
 const _p = new THREE.Vector3();
+/** Hands as backlit silhouettes against the sun (after the user's reference clip). */
+const SILHOUETTE = true;
 
 function applyAttire(h: HandObj, at: Attire) {
   const lk = (i: number) => (h.side === "bride" ? allPairs[i].bride : allPairs[i].groom);
@@ -207,6 +209,23 @@ function applyAttire(h: HandObj, at: Attire) {
   const start = lerp((A.accessories ?? []).some(wristAcc) ? 0.05 : 0, (B.accessories ?? []).some(wristAcc) ? 0.05 : 0, t);
   h.sleeve.scale.set(lerp(0.047, 0.033, bare), 0.95, lerp(0.055, 0.04, bare));
   h.sleeve.position.y = start + 0.475;
+
+  if (SILHOUETTE) {
+    // backlit by the setting sun (the reference clip): hands and arms read as near-black shapes
+    h.skin.material.color.setRGB(0.028, 0.02, 0.018);
+    h.skin.material.sheen = 0;
+    h.skin.material.clearcoat = 0;
+    h.skin.uniforms.uHenna.value = 0;
+    h.skin.uniforms.uNailA.value = 0;
+    h.skin.uniforms.uSil.value = 1;
+    h.forearmMat.color.copy(h.skin.material.color);
+    h.forearmMat.sheen = 0;
+    sm.material.color.setRGB(0.022, 0.018, 0.018);
+    sm.material.sheen = 0;
+    h.sleeve.scale.set(0.033, 0.95, 0.04); // bare forearms, as in the clip
+    h.acc.forEach((a) => (a.root.visible = a.rings.visible = false));
+    return;
+  }
 
   h.acc.forEach((a, i) => {
     const s = i === at.cur ? (at.prev === at.cur ? 1 : t) : i === at.prev ? 1 - t : 0;
@@ -258,78 +277,62 @@ function Hands({ onReady }: { onReady?: () => void }) {
     if (!hs || !group.current) return;
     const p = story.p;
     const t = state.clock.elapsedTime;
-    const { S, g0 } = layout(state.size.width / state.size.height);
+    const aspect = state.size.width / state.size.height;
+    const { S, halfW } = layout(aspect);
+    const halfH = halfW / aspect;
 
     group.current.visible = p < TL.burstEnd + 0.002;
     if (!group.current.visible) return;
 
     attireAt(p, N_CULT, at);
-    const intro = smooth(range(p, 0, TL.introEnd));
-    const cultT = range(p, TL.introEnd, TL.cultEnd);
-    const clasp = easeInOut(range(p, TL.cultEnd, TL.claspEnd));
-    const grip = smooth(range(p, TL.cultEnd + 0.04, TL.claspEnd));
-    const shake = range(p, TL.claspEnd, TL.shakeEnd);
+    // the motion from the reference clip: arms come down from the top corners, the fingertips meet,
+    // then the hands slide together into a held clasp and sway gently
+    const enter = smooth(range(p, STORY_START, STORY_START + 0.014));
+    const reach = smooth(range(p, STORY_START + 0.004, TL.touch));
+    const clasp = easeInOut(range(p, TL.touch, TL.claspEnd));
+    const grip = smooth(range(p, TL.touch + 0.006, TL.claspEnd));
     const burst = range(p, TL.dissolve, TL.burstEnd);
-
-    // fingertip gap closes as the traditions go by
-    const g1 = Math.min(g0, 0.24 * S);
-    // the story opens with the hands already close (where they used to be a quarter of the way in)
-    const gStart = lerp(g0, g1, 0.32);
-    const gap = lerp(lerp(gStart * 1.35, gStart, intro), g1, cultT);
-    const swapPull = p < TL.cultEnd ? Math.sin(PI * at.mix) * 0.035 * S * (at.prev === at.cur ? 0 : 1) : 0;
-    // the finished heart beats twice before it bursts
-    const bw = Math.sin(range(shake, 0.4, 1) * PI * 4); // hold the heart, then two beats
-    const beat = 1 + (bw > 0 ? bw * bw : 0) * 0.075;
-
-    const dbg = (window as unknown as { __heart?: Partial<typeof HEART> }).__heart;
-    const H = dbg ? { ...HEART, ...dbg } : HEART;
+    const tilt = 0.62; // fingers angle down towards each other, forearms rise steeply to the top corners
+    const gap = lerp(halfW * 0.85, 0.01 * S, reach);
 
     hs.forEach((h, idx) => {
       const sgn = idx === 0 ? -1 : 1;
       applyAttire(h, at);
       tmp.sc.copy(h.scale).multiplyScalar(S);
+      const ls = 0.178 * S * Math.abs(h.scale.y); // wrist → fingertip
 
-      // 1) where this hand sits in the finished heart (measured from the full heart pose)
-      h.rig.thumbOpp = H.opp;
-      h.rig.thumbSpread = H.spread;
-      h.rig.thumbAdd = 0;
-      h.rig.pose(POSES.heart);
-      tmp.F.set(-sgn * Math.sin(H.a), Math.cos(H.a), 0);
-      tmp.P.set(-sgn * Math.cos(H.a), -Math.sin(H.a), 0);
-      orient(tmp.P, tmp.F, h.mirrored, tmp.qHeart);
-      tipOf(h, "index-finger-tip", tmp.qHeart, tmp.iT);
-      tipOf(h, "thumb-tip", tmp.qHeart, tmp.tT);
-      // turn the half-heart so its fingertip→thumb-tip line is vertical, then butt it up to the centre line
-      tmp.qFix.setFromAxisAngle(AXIS_Z, -Math.atan2(tmp.tT.x - tmp.iT.x, -(tmp.tT.y - tmp.iT.y)));
-      tmp.qHeart.premultiply(tmp.qFix);
-      tmp.iT.applyQuaternion(tmp.qFix);
-      tmp.tT.applyQuaternion(tmp.qFix);
-      tmp.heartPos.set(sgn * H.gap * S - (tmp.iT.x + tmp.tT.x) / 2, H.y * S - (tmp.iT.y + tmp.tT.y) / 2, -(tmp.iT.z + tmp.tT.z) / 2);
-
-      // 2) reaching pose: palm down, back of the hand (henna, rings, nails) towards us
-      tmp.F.set(-sgn, -0.06, 0);
-      tmp.P.set(0, -0.55, -0.84);
+      // reaching: the bride's (left) palm faces down, the groom's (right) palm opens upwards
+      tmp.F.set(-sgn * Math.cos(tilt), -Math.sin(tilt), 0);
+      if (idx === 0) tmp.P.set(0, -0.92, -0.38);
+      else tmp.P.set(0, 0.92, -0.38);
       orient(tmp.P, tmp.F, h.mirrored, tmp.qReach);
-      const bob = Math.sin(t * 0.9 + idx * 1.7) * 0.012 * S;
-      tmp.reachPos.set(sgn * (gap / 2 + 0.178 * S * Math.abs(h.scale.y) + swapPull), bob, 0);
+      // holding: palms together, the bride's hand in front
+      tmp.F.set(-sgn * Math.cos(tilt * 0.6), -Math.sin(tilt * 0.6), 0);
+      tmp.P.set(0, 0, idx === 0 ? -1 : 1);
+      orient(tmp.P, tmp.F, h.mirrored, tmp.qHeart);
 
-      // 3) blend reach → heart, and beat
-      h.rig.root.position.lerpVectors(tmp.reachPos, tmp.heartPos, clasp).multiplyScalar(beat);
+      // wrist positions: top corner → fingertips meeting in the middle → the clasp
+      tmp.reachPos.set(sgn * (gap / 2 + ls * Math.cos(tilt)), ls * Math.sin(tilt) + 0.02 * S, 0);
+      _corner.set(sgn * (halfW + ls * 1.4), halfH + ls, 0);
+      tmp.reachPos.lerpVectors(_corner, tmp.reachPos, enter);
+      tmp.heartPos.set(sgn * 0.07 * S, 0.035 * S, -sgn * 0.04 * S);
+      h.rig.root.position.lerpVectors(tmp.reachPos, tmp.heartPos, clasp);
+      h.rig.root.position.y += Math.sin(t * 0.7) * 0.012 * S * clasp; // the slow sway of held hands
+      h.rig.root.position.x += Math.sin(t * 0.45) * 0.006 * S * clasp;
       h.rig.root.position.z += HZ;
       h.rig.root.quaternion.slerpQuaternions(tmp.qReach, tmp.qHeart, clasp);
-      h.rig.root.scale.copy(tmp.sc).multiplyScalar(beat);
+      h.rig.root.scale.copy(tmp.sc);
 
-      // fingers: alive while reaching, curling into the half-heart
-      mixPose(idx === 0 ? POSES.grace : POSES.reach, POSES.heart, grip, h.pose);
-      if (dbg?.pose) mixPose(h.pose, dbg.pose, grip, h.pose);
+      // fingers: relaxed and reaching → curling round each other
+      mixPose(idx === 0 ? POSES.grace : POSES.open, POSES.grip, grip, h.pose);
       const breathe = (1 - grip) * 0.05;
       h.pose.index[0] += Math.sin(t * 1.3 + idx) * breathe;
       h.pose.middle[0] += Math.sin(t * 1.3 + idx + 0.4) * breathe;
       h.pose.ring[0] += Math.sin(t * 1.3 + idx + 0.8) * breathe;
       h.pose.pinky[0] += Math.sin(t * 1.3 + idx + 1.2) * breathe;
-      h.rig.thumbOpp = H.opp * grip;
-      h.rig.thumbSpread = H.spread * grip;
-      h.rig.thumbAdd = H.tuck * (1 - grip);
+      h.rig.thumbOpp = 0;
+      h.rig.thumbSpread = 0;
+      h.rig.thumbAdd = (idx === 0 ? 0.6 : 0.25) * (1 - grip);
       h.rig.pose(h.pose);
 
       // rings follow their finger
@@ -348,9 +351,7 @@ function Hands({ onReady }: { onReady?: () => void }) {
   return <group ref={group} />;
 }
 
-/** The heart the two hands make (see ref/Final_hand_holding): tilt of each half, thumb swing, gap at the centre line. */
-const HEART = { a: 0.45, opp: 1.0, spread: 0.5, gap: 0.004, y: 0.015, tuck: 0.6, pose: undefined as undefined | ReturnType<typeof emptyPose> };
-const AXIS_Z = new THREE.Vector3(0, 0, 1);
+const _corner = new THREE.Vector3();
 
 const tmp = {
   qReach: new THREE.Quaternion(),
@@ -382,10 +383,6 @@ function orient(P: THREE.Vector3, F: THREE.Vector3, mirrored: boolean, out: THRE
   return out.setFromRotationMatrix(tmp.m);
 }
 
-/** A posed joint, relative to the wrist, after scale + rotation q (i.e. the root's local frame minus translation). */
-function tipOf(h: HandObj, joint: string, q: THREE.Quaternion, out: THREE.Vector3) {
-  return out.copy(h.rig.posed.get(joint)!).sub(WRIST).multiply(tmp.sc).applyQuaternion(q);
-}
 
 /* ================================================================= PETALS */
 
@@ -750,17 +747,16 @@ function Aisle() {
 
 function Rig() {
   const { scene, gl } = useThree();
-  const key = useRef<THREE.DirectionalLight>(null);
-  const fill = useRef<THREE.DirectionalLight>(null);
-  const hemi = useRef<THREE.HemisphereLight>(null);
   const look = useMemo(() => new THREE.Vector3(), []);
   const pos = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
-    scene.fog = new THREE.Fog("#16202c", 7, 58); // misty night-blue: far trees fade lighter, near ones stay dark
+    // warm sunset haze: the sea, far islands and trees melt into the horizon colour
+    scene.fog = new THREE.Fog(SUNSET.horizon, 40, 300);
     const pm = new THREE.PMREMGenerator(gl);
     const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
+    scene.environmentIntensity = 0.18;
     return () => {
       env.dispose();
       pm.dispose();
@@ -773,106 +769,42 @@ function Rig() {
     const aspect = state.size.width / state.size.height;
     const narrow = aspect < 0.9;
     const { S } = layout(aspect);
-    const night = nightAt(p);
     const pass = passAt(p);
     const k = aisleAt(p);
-    // the heart fills ~70% of the frame width
-    const closeUp = easeInOut(range(p, TL.cultEnd, TL.claspEnd));
-    const d70 = (0.33 * S) / (0.7 * 2 * Math.tan(((FOV / 2) * PI) / 180) * aspect);
-    const heartY = closeUp * HEART.y * S;
-    pos.set(0, heartY, HZ + lerp(CAM_D, Math.max(2.4, d70), closeUp));
-    // parallax zoom, stage 1: accelerate into the opening of the heart (the hands sweep past the frame edges)
-    pos.lerp(_p.set(0, heartY, HZ - 0.5), pass);
-    // stage 2: ease out over the aisle that was waiting beyond it
+    const yC = 0.035 * S; // height of the joined hands
+    // looking out to sea with the hands in front of us, the sun low behind them
+    pos.set(0, yC, HZ + CAM_D * (narrow ? 1.2 : 1));
+    // zoom, stage 1: accelerate into the joined hands
+    pos.lerp(_p.set(0, yC, HZ - 0.5), pass);
+    // stage 2: out over the sea to the island aisle
     pos.lerp(narrow ? _p.set(0, 0.25, 5.4 + AISLE_Z) : _p.set(0, -0.05, 3.1 + AISLE_Z), k);
-    pos.x += Math.sin(t * 0.25) * lerp(0.04, 0.12, k);
-    look.set(0, heartY, HZ - 6).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6 + AISLE_Z), k);
+    pos.x += Math.sin(t * 0.25) * lerp(0.03, 0.12, k);
+    look.set(0, yC * 0.6, HZ - 20).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6 + AISLE_Z), k);
     state.camera.position.copy(pos);
     state.camera.lookAt(look);
-    // a dark studio: almost no ambient, the corner light does the work
-    scene.environmentIntensity = lerp(0.14, 0.1, night);
-    if (key.current) key.current.intensity = lerp(0.12, 0.05, night);
-    if (fill.current) fill.current.intensity = lerp(0.5, 0.35, night);
-    if (hemi.current) hemi.current.intensity = 0.05;
   });
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={["#fff6ee", "#2a2026", 0.05]} />
-      <directionalLight ref={key} position={[3, 2, 5]} color="#d8dcff" intensity={0.12} />
-      {/* rim light from behind: separates hands and silhouettes from the black */}
-      <directionalLight ref={fill} position={[2, 3, -6]} color="#ffe9dc" intensity={0.5} />
+      <hemisphereLight args={["#ff9a5e", "#120a10", 0.16]} />
+      {/* the setting sun behind everything: warm rim light, like the reference clip */}
+      <directionalLight position={[0, 4, -60]} color="#ffa45a" intensity={3.2} />
+      <directionalLight position={[3, 2, 5]} color="#9fb0ff" intensity={0.12} />
     </>
   );
 }
 
-
-/* ======================================================== CORNER LIGHT */
-
-const BEAM_VERT = /* glsl */ `
-varying vec3 vN; varying vec3 vV; varying float vT;
-uniform float uLen;
-void main() {
-  vT = clamp((uLen * 0.5 - position.y) / uLen, 0.0, 1.0); // 0 at the lamp, 1 at the far end
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vV = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
-}`;
-
-const BEAM_FRAG = /* glsl */ `
-varying vec3 vN; varying vec3 vV; varying float vT;
-uniform vec3 uColor; uniform float uOpacity; uniform float uTime;
-void main() {
-  float facing = pow(abs(dot(normalize(vN), normalize(vV))), 1.8);
-  float along = pow(1.0 - vT, 1.3) * smoothstep(0.0, 0.06, vT);
-  float shimmer = 0.85 + 0.15 * sin(vT * 22.0 - uTime * 0.7);
-  gl_FragColor = vec4(uColor, facing * along * shimmer * uOpacity);
-}`;
-
-const DUST = 260;
+/* =========================================================== KEY LIGHT */
 
 /**
- * One key light that always sits just outside the top-left corner of the frame (it rides with the camera):
- * a shadow-casting spotlight, a visible shaft of light, dust drifting in the beam and a soft glare at the source.
+ * An invisible key light that rides with the camera, just above the top of the frame: it lights the hands,
+ * the couple and the aisle (and casts their shadows) without any visible beam, glare or haze.
  */
-function CornerLight({ shadows }: { shadows: boolean }) {
+function KeyLight({ shadows }: { shadows: boolean }) {
   const rig = useRef<THREE.Group>(null);
   const spot = useRef<THREE.SpotLight>(null);
-  const beam = useRef<THREE.Mesh>(null);
-  const dust = useRef<THREE.Points>(null);
-  const glare = useRef<THREE.Sprite>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
-  const tex = useMemo(() => flashTexture(), []);
-  const beamMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: BEAM_VERT,
-        fragmentShader: BEAM_FRAG,
-        uniforms: { uColor: { value: new THREE.Color("#fff1de") }, uOpacity: { value: 0.26 }, uLen: { value: 1 }, uTime: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
-  const beamGeo = useMemo(() => new THREE.CylinderGeometry(0.02, 1, 1, 48, 1, true), []);
-  const dustPos = useMemo(() => {
-    const r = rng(9);
-    const a = new Float32Array(DUST * 3);
-    for (let i = 0; i < DUST; i++) {
-      // points inside a unit cone along -Y (apex at y = 0.5), scaled with the beam
-      const t = 0.08 + r() * 0.85;
-      const rad = Math.sqrt(r()) * t * 0.85;
-      const ang = r() * PI * 2;
-      a[i * 3] = Math.cos(ang) * rad;
-      a[i * 3 + 1] = 0.5 - t;
-      a[i * 3 + 2] = Math.sin(ang) * rad;
-    }
-    return a;
-  }, []);
-  const v = useMemo(() => ({ L: new THREE.Vector3(), T: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion(), up: new THREE.Vector3(0, 1, 0) }), []);
+  const v = useMemo(() => ({ L: new THREE.Vector3(), T: new THREE.Vector3() }), []);
 
   useFrame((state) => {
     const cam = state.camera as THREE.PerspectiveCamera;
@@ -880,51 +812,24 @@ function CornerLight({ shadows }: { shadows: boolean }) {
     if (!g) return;
     g.position.copy(cam.position);
     g.quaternion.copy(cam.quaternion);
-    const aspect = state.size.width / state.size.height;
-    const t = state.clock.elapsedTime;
     const p = story.p;
 
-    // lamp just outside the top-left corner, aimed across the stage, down and to the right
+    // lamp just above the frame, a little to the right, aimed down at what we're looking at
     const d = 1.4;
     const hh = Math.tan(((FOV / 2) * PI) / 180) * d;
-    v.L.set(-hh * aspect * 1.18, hh * 1.22, -d);
+    v.L.set(hh * 0.25, hh * 1.3, -d);
     const far = lerp(7.5, 10, aisleAt(p));
-    v.T.set(hh * aspect * 0.35 * (far / d), -hh * 0.55 * (far / d), -far);
+    v.T.set(0, -hh * 0.35 * (far / d), -far);
+    target.position.copy(v.T);
     if (spot.current) {
       spot.current.position.copy(v.L);
       // keep the subject's exposure steady as the camera (and the lamp riding with it) moves in or out
       const k = aisleAt(p);
       const focus = _fp.set(0, lerp(0, FLOOR + 1.0, k), lerp(HZ, COUPLE_Z + AISLE_Z, k));
       const dist = g.localToWorld(_lw.copy(v.L)).distanceTo(focus);
-      spot.current.intensity = 62 * Math.pow(dist / 6.5, 1.6);
-    }
-    target.position.copy(v.T);
-
-    // the visible shaft: a cone from the lamp towards the target
-    v.d.subVectors(v.T, v.L);
-    const len = v.d.length() * 0.85;
-    const aisleK = aisleAt(p);
-    const radius = Math.tan(lerp(0.4, 0.26, aisleK)) * len;
-    if (beam.current) {
-      v.q.setFromUnitVectors(v.up, v.d.clone().normalize().negate());
-      beam.current.quaternion.copy(v.q);
-      beam.current.scale.set(radius, len, radius);
-      beam.current.position.copy(v.L).addScaledVector(v.d.normalize(), len / 2);
-      beamMat.uniforms.uLen.value = 1;
-      beamMat.uniforms.uTime.value = t;
-      beamMat.uniforms.uOpacity.value = lerp(0.26, 0.05, aisleK);
-    }
-    if (dust.current) {
-      dust.current.quaternion.copy(v.q);
-      dust.current.scale.set(radius, len, radius);
-      dust.current.position.copy(beam.current!.position);
-      (dust.current.material as THREE.PointsMaterial).opacity = 0.55 + Math.sin(t * 0.5) * 0.1;
-      // slow drift: rotate the cloud a touch around the beam axis
-      dust.current.quaternion.multiply(_qd.setFromAxisAngle(v.up, t * 0.03));
-    }
-    if (glare.current) {
-      glare.current.position.copy(v.L).lerp(v.T, 0.02);
-      (glare.current.material as THREE.SpriteMaterial).opacity = 0.85;
+      // the hands stay unlit silhouettes against the sun; the lamp comes up for the couple on the island
+      const lit = SILHOUETTE ? lerp(0.03, 1, smooth(range(k, 0, 0.5))) : 1;
+      spot.current.intensity = 10 * Math.pow(dist / 6.5, 1.6) * lit;
     }
   });
 
@@ -933,11 +838,11 @@ function CornerLight({ shadows }: { shadows: boolean }) {
       <spotLight
         ref={spot}
         target={target}
-        angle={0.5}
-        penumbra={0.75}
+        angle={0.55}
+        penumbra={0.9}
         decay={1.6}
         distance={40}
-        color="#fff1de"
+        color="#fff3e6"
         castShadow={shadows}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -947,123 +852,192 @@ function CornerLight({ shadows }: { shadows: boolean }) {
         shadow-camera-far={45}
       />
       <primitive object={target} />
-      <mesh ref={beam} geometry={beamGeo} material={beamMat} renderOrder={5} />
-      <points ref={dust} renderOrder={6}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[dustPos, 3]} />
-        </bufferGeometry>
-        <pointsMaterial map={tex} color="#fff4e4" size={0.035} transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </points>
-      <sprite ref={glare} scale={[2.6, 2.6, 2.6]} renderOrder={7}>
-        <spriteMaterial map={tex} color="#fff1de" transparent opacity={0.85} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </sprite>
     </group>
   );
 }
 
-const _qd = new THREE.Quaternion();
 const _fp = new THREE.Vector3();
 const _lw = new THREE.Vector3();
 
-/* ============================================================== FOREST */
+/* ============================================================ SEASCAPE */
 
-/** Dark leafy branches for the foreground (drawn once on a canvas): they frame the view and rush past as we fly in. */
-function foliageTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d")!;
-  const r = rng(8);
-  x.strokeStyle = "rgba(10,14,11,0.95)";
-  x.lineWidth = 3;
-  x.beginPath();
-  x.moveTo(20, 230);
-  x.quadraticCurveTo(110, 150, 236, 40);
-  x.stroke();
-  for (let i = 0; i < 90; i++) {
-    const t = r();
-    const bx = 20 + t * 216 + (r() - 0.5) * 70;
-    const by = 230 - t * 190 + (r() - 0.5) * 70;
-    x.save();
-    x.translate(bx, by);
-    x.rotate(r() * PI * 2);
-    x.fillStyle = `rgba(${8 + r() * 10},${14 + r() * 14},${10 + r() * 10},${0.85 + r() * 0.15})`;
-    x.beginPath();
-    x.ellipse(0, 0, 14 + r() * 12, 5 + r() * 4, 0, 0, PI * 2);
-    x.fill();
-    x.restore();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+/** Sea level: a little below the island the aisle stands on. */
+const SEA = FLOOR - 1.0;
+const SUNSET = {
+  top: "#1e1418",
+  mid: "#8a4626",
+  low: "#e0661a",
+  horizon: "#ff9a34",
+  sun: "#fff0c2",
+};
+/** Direction to the low sun, straight ahead beyond the hands (shared by the sky and the sea's reflection). */
+const SUN_DIR = new THREE.Vector3(0, 0.008, -1).normalize();
 
-/** Night sky behind the forest: deep blue-black above, a warm glow low on the horizon at the end of the path. */
-function skyTexture() {
-  const c = document.createElement("canvas");
-  c.width = 8;
-  c.height = 512;
-  const x = c.getContext("2d")!;
-  const g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, "#060a14");
-  g.addColorStop(0.4, "#15202f");
-  g.addColorStop(0.6, "#2b3647");
-  g.addColorStop(0.69, "#9a8474");
-  g.addColorStop(0.75, "#3a3a44");
-  g.addColorStop(1, "#10151e");
-  x.fillStyle = g;
-  x.fillRect(0, 0, 8, 512);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+const SKY_VERT = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const SKY_FRAG = /* glsl */ `
+varying vec3 vDir;
+uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHorizon; uniform vec3 uSun; uniform vec3 uSunDir;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+void main() {
+  float y = vDir.y;
+  vec3 c = mix(uHorizon, uLow, smoothstep(0.0, 0.06, y));
+  c = mix(c, uMid, smoothstep(0.05, 0.22, y));
+  c = mix(c, uTop, smoothstep(0.2, 0.6, y));
+  c = mix(c, uHorizon * 0.55, smoothstep(0.0, -0.05, y)); // below the horizon (hidden by the sea)
+  float s = max(dot(normalize(vDir), uSunDir), 0.0);
+  // long, flat bands of cloud (projected onto a high cloud deck, so they stretch towards the horizon)
+  vec2 cp = vec2(vDir.x, vDir.z) / max(y + 0.06, 0.02);
+  float cl = fbm(cp * vec2(0.55, 1.6) + vec2(3.1, 7.4));
+  cl = smoothstep(0.4, 0.68, cl) * smoothstep(0.02, 0.1, y) * (1.0 - smoothstep(0.45, 0.8, y));
+  vec3 cloud = mix(vec3(0.07, 0.04, 0.045), uLow * 0.7, pow(s, 120.0) * 0.7); // dark, lit orange near the sun
+  c = mix(c, cloud, cl * 0.7);
+  c += uSun * (pow(s, 2400.0) * 6.0 + pow(s, 90.0) * 0.9 + pow(s, 8.0) * 0.18); // disc, glow, wide warmth
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const SEA_VERT = /* glsl */ `
+varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const SEA_FRAG = /* glsl */ `
+varying vec3 vW;
+uniform vec3 uDeep; uniform vec3 uHorizon; uniform vec3 uSun; uniform vec3 uSunDir;
+uniform float uTime; uniform float uFogNear; uniform float uFogFar;
+float wave(vec2 p) {
+  return sin(p.x * 0.9 + uTime * 0.6) * 0.5 + sin(p.y * 1.3 - uTime * 0.8) * 0.5 + sin((p.x + p.y) * 2.7 + uTime * 1.3) * 0.25 + sin((p.x * 1.7 - p.y) * 4.3 - uTime * 1.9) * 0.15 + sin((p.y * 2.1 + p.x * 0.6) * 6.1 + uTime * 2.4) * 0.1;
+}
+void main() {
+  vec2 q = vW.xz * 1.3;
+  float e = 0.06;
+  float hx = wave(q + vec2(e, 0.0)) - wave(q - vec2(e, 0.0));
+  float hz = wave(q + vec2(0.0, e)) - wave(q - vec2(0.0, e));
+  vec3 n = normalize(vec3(-hx * 0.07, 1.0, -hz * 0.3)); // mostly fore-and-aft tilt: the sun stretches into a narrow column, as in the clip
+  vec3 v = normalize(vW - cameraPosition);
+  vec3 r = reflect(v, n);
+  float fres = pow(1.0 - max(dot(-v, n), 0.0), 3.0);
+  vec3 c = mix(uDeep, uHorizon * 0.22, clamp(fres * 0.45, 0.0, 1.0));
+  float s = max(dot(r, uSunDir), 0.0);
+  c += uSun * (pow(s, 900.0) * 4.0 + pow(s, 160.0) * 0.3); // the glittering path of the sun on the water
+  float d = length(vW - cameraPosition);
+  c = mix(c, uHorizon, smoothstep(uFogNear, uFogFar, d));
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 
 /**
- * A night forest that the camera travels through: pine silhouettes either side of a path, low branches that frame
- * the shot, fireflies, and a glowing sky at the far end. Near things pass quickly and far things slowly, so the
- * zoom reads as real depth (the-goonies.webflow.io-style parallax), and the fog makes the distance feel vast.
+ * Sunset over the sea (after the reference clip): a sky with the sun low on the horizon right behind the hands,
+ * a sea with the sun's glitter path, the island where the aisle stands, and far islands melting into the haze.
  */
-function Forest({ small }: { small: boolean }) {
-  const trees = small ? 170 : 320;
-  const fireflies = useRef<THREE.Points>(null);
-  const glowMat = useRef<THREE.SpriteMaterial>(null);
+function Seascape({ small }: { small: boolean }) {
+  const sky = useRef<THREE.Mesh>(null);
+  const sea = useRef<THREE.ShaderMaterial>(null);
+  const col = (c: string) => new THREE.Color(c);
+
+  const skyMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
+        uniforms: {
+          uTop: { value: col(SUNSET.top) },
+          uMid: { value: col(SUNSET.mid) },
+          uLow: { value: col(SUNSET.low) },
+          uHorizon: { value: col(SUNSET.horizon) },
+          uSun: { value: col(SUNSET.sun) },
+          uSunDir: { value: SUN_DIR },
+        },
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    [],
+  );
+  const seaMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SEA_VERT,
+        fragmentShader: SEA_FRAG,
+        uniforms: {
+          uDeep: { value: col("#0a0610") },
+          uHorizon: { value: col(SUNSET.horizon) },
+          uSun: { value: col(SUNSET.sun) },
+          uSunDir: { value: SUN_DIR },
+          uTime: { value: 0 },
+          uFogNear: { value: 40 },
+          uFogFar: { value: 300 },
+        },
+      }),
+    [],
+  );
 
   const built = useMemo(() => {
     const r = rng(314);
-    const crowns = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(1, 1, 7, 1),
-      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
-      trees * 3,
+    const land = new THREE.MeshStandardMaterial({ color: "#1c1714", roughness: 1 });
+    // the island the aisle stands on: flat on top, sloping down into the sea
+    const island = new THREE.Mesh(
+      new THREE.LatheGeometry(
+        [
+          [0, FLOOR - 0.012],
+          [9, FLOOR - 0.012],
+          [11, FLOOR - 0.15],
+          [14, FLOOR - 0.6],
+          [16.5, SEA - 0.4],
+        ].map(([a, b]) => new THREE.Vector2(a, b)),
+        64,
+      ),
+      land,
     );
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.16, 1, 6), new THREE.MeshStandardMaterial({ color: "#0b0907", roughness: 1 }), trees);
+    island.scale.set(1, 1, 1.15);
+    island.position.set(0, 0, AISLE_Z - 2);
+
+    // pines around the clearing (never on the aisle or in front of it)
+    const n = small ? 50 : 90;
+    const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7, 1), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }), n * 3);
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.16, 1, 6), new THREE.MeshStandardMaterial({ color: "#120d0a", roughness: 1 }), n);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const sc = new THREE.Vector3();
     const p = new THREE.Vector3();
-    const col = new THREE.Color();
+    const c = new THREE.Color();
     const up = new THREE.Vector3(0, 1, 0);
     let placed = 0;
-    let guard = 0;
-    while (placed < trees && guard++ < trees * 20) {
-      const z = lerp(HZ + 3, AISLE_Z - 32, r());
-      const nearAisle = z < AISLE_Z + 9 && z > AISLE_Z - 12;
-      const behind = z <= AISLE_Z - 12;
-      const side = r() < 0.5 ? -1 : 1;
-      const h = 5 + r() * 9;
-      const crown = 1.55 * (h / 9) * 1.15; // widest the lowest tier can be
-      const x = side * ((nearAisle ? 4.8 : 2.2) + crown + Math.pow(r(), 0.8) * 16);
-      if (behind && Math.abs(x) < 5 + crown) continue; // keep a window of sky open straight down the path
+    for (let guard = 0; placed < n && guard < n * 30; guard++) {
+      const ang = r() * PI * 2;
+      const rad = 5.5 + r() * 7;
+      const x = Math.cos(ang) * rad;
+      const z = AISLE_Z - 2 + Math.sin(ang) * rad * 1.1;
+      if (Math.abs(x) < 5.2 && z > AISLE_Z - 10) continue; // the aisle and the view of it stay open
+      if (Math.abs(x) < 3.2) continue; // a gap behind the aisle: the setting sun shines through it, between the hands
+      const h = 4 + r() * 5;
       p.set(x, FLOOR + h * 0.18, z);
-      sc.set(0.8 + h * 0.04, h * 0.36, 0.8 + h * 0.04);
-      m.compose(p, q.identity(), sc);
+      m.compose(p, q.identity(), sc.set(0.8 + h * 0.04, h * 0.36, 0.8 + h * 0.04));
       trunks.setMatrixAt(placed, m);
       for (let k = 0; k < 3; k++) {
-        const rad = (1.55 - k * 0.4) * (h / 9) * (0.85 + r() * 0.3);
+        const cr = (1.5 - k * 0.38) * (h / 9) * (0.85 + r() * 0.3);
         const ch = h * 0.4;
-        p.set(x + (r() - 0.5) * 0.15, FLOOR + h * 0.3 + k * h * 0.2 + ch / 2, z);
+        p.set(x, FLOOR + h * 0.3 + k * h * 0.2 + ch / 2, z);
         q.setFromAxisAngle(up, r() * PI * 2);
-        m.compose(p, q, sc.set(rad, ch, rad));
+        m.compose(p, q, sc.set(cr, ch, cr));
         crowns.setMatrixAt(placed * 3 + k, m);
-        crowns.setColorAt(placed * 3 + k, col.setRGB(0.035 + r() * 0.02, 0.06 + r() * 0.03, 0.045 + r() * 0.02));
+        crowns.setColorAt(placed * 3 + k, c.setRGB(0.05 + r() * 0.02, 0.06 + r() * 0.03, 0.04 + r() * 0.02));
       }
       placed++;
     }
@@ -1072,82 +1046,48 @@ function Forest({ small }: { small: boolean }) {
     crowns.computeBoundingSphere();
     trunks.computeBoundingSphere();
 
-    // foreground branches framing the path (they swing past the edges of the frame as we travel)
-    const leaves = foliageTexture();
-    const foliage: { pos: THREE.Vector3; scale: number; flip: boolean; rot: number }[] = [];
-    const nF = small ? 26 : 46;
-    for (let i = 0; i < nF; i++) {
-      const side = i % 2 ? 1 : -1;
-      const top = r() < 0.3;
-      foliage.push({
-        pos: new THREE.Vector3(
-          top ? (r() - 0.5) * 4 : side * (1.7 + r() * 2.4),
-          top ? 2.2 + r() * 1.4 : FLOOR + 0.6 + r() * 2.8,
-          lerp(HZ - 1.5, AISLE_Z + 12, Math.pow(r(), 1.3)),
-        ),
-        scale: 2.2 + r() * 2.6,
-        flip: side > 0,
-        rot: (r() - 0.5) * 1.2 + (top ? PI : 0),
-      });
+    // far islands on the horizon (they fade into the sunset haze)
+    const far = new THREE.MeshStandardMaterial({ color: "#2a1a1e", roughness: 1 });
+    const islands: THREE.Mesh[] = [];
+    const spots: [number, number, number, number, number][] = [
+      [-70, -210, 55, 9, 18],
+      [-24, -250, 30, 6, 12],
+      [38, -230, 45, 11, 16],
+      [95, -270, 60, 8, 20],
+      [-120, -280, 70, 12, 22],
+    ];
+    for (const [x, z, w, h, d] of spots) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, PI * 2, 0, PI / 2), far);
+      mesh.scale.set(w, h, d);
+      mesh.position.set(x, SEA - 0.5, z);
+      islands.push(mesh);
     }
-
-    // fireflies drifting along the path
-    const nP = small ? 110 : 220;
-    const ff = new Float32Array(nP * 3);
-    for (let i = 0; i < nP; i++) {
-      ff[i * 3] = (r() < 0.5 ? -1 : 1) * (0.8 + r() * 7);
-      ff[i * 3 + 1] = FLOOR + 0.3 + r() * 2.8;
-      ff[i * 3 + 2] = lerp(HZ, AISLE_Z - 6, r());
-    }
-    return { crowns, trunks, leaves, foliage, ff, sky: skyTexture(), glow: flashTexture() };
-  }, [trees, small]);
+    return { island, crowns, trunks, islands };
+  }, [small]);
 
   useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (fireflies.current) {
-      (fireflies.current.material as THREE.PointsMaterial).opacity = 0.55 + Math.sin(t * 1.7) * 0.25;
-      fireflies.current.position.y = Math.sin(t * 0.4) * 0.12;
-    }
-    if (glowMat.current) glowMat.current.opacity = 0.75 + Math.sin(t * 0.25) * 0.06;
+    if (sky.current) sky.current.position.copy(state.camera.position);
+    if (sea.current) sea.current.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
-  const pathLen = HZ + 2 - (AISLE_Z + 5);
   return (
     <group>
-      {/* sky and horizon glow (not fogged: they are the light the forest is silhouetted against) */}
-      <mesh position={[0, FLOOR + 18, AISLE_Z - 50]} renderOrder={-10}>
-        <planeGeometry args={[320, 90]} />
-        <meshBasicMaterial map={built.sky} fog={false} depthWrite={false} />
+      <mesh ref={sky} material={skyMat} renderOrder={-10}>
+        <sphereGeometry args={[380, 48, 24]} />
       </mesh>
-      <sprite position={[0, FLOOR + 3.5, AISLE_Z - 46]} scale={[70, 26, 1]} renderOrder={-9}>
-        <spriteMaterial ref={glowMat} map={built.glow} color="#f2c896" transparent opacity={0.75} fog={false} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </sprite>
-      {/* forest floor and the path to the clearing */}
-      <mesh rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.012, -28]}>
-        <planeGeometry args={[160, 170]} />
-        <meshStandardMaterial color="#050806" roughness={1} />
+      <mesh rotation={[-PI / 2, 0, 0]} position={[0, SEA, -150]}>
+        <planeGeometry args={[900, 700, 1, 1]} />
+        <primitive object={seaMat} ref={sea} attach="material" />
       </mesh>
-      <mesh rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.006, AISLE_Z + 5 + pathLen / 2]}>
-        <planeGeometry args={[1.6, pathLen]} />
-        <meshStandardMaterial color="#17120d" roughness={1} />
-      </mesh>
+      <primitive object={built.island} />
       <primitive object={built.trunks} />
       <primitive object={built.crowns} />
-      {built.foliage.map((fo, i) => (
-        <sprite key={i} position={fo.pos} scale={[fo.flip ? -fo.scale : fo.scale, fo.scale, 1]}>
-          <spriteMaterial map={built.leaves} rotation={fo.rot} transparent depthWrite={false} />
-        </sprite>
+      {built.islands.map((m, i) => (
+        <primitive key={i} object={m} />
       ))}
-      <points ref={fireflies}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[built.ff, 3]} />
-        </bufferGeometry>
-        <pointsMaterial map={built.glow} color="#ffd27a" size={0.09} transparent opacity={0.6} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </points>
     </group>
   );
 }
-
 /** Watches frame time and trades resolution for smoothness on slower devices. */
 function AdaptiveResolution({ max }: { max: number }) {
   const setDpr = useThree((s) => s.setDpr);
@@ -1181,15 +1121,15 @@ export default function HandsScene({ active, onReady }: { active: boolean; onRea
       shadows={small ? false : "percentage"}
       dpr={[0.75, maxDpr]}
       frameloop={active ? "always" : "never"}
-      camera={{ fov: FOV, near: 0.05, far: 220, position: [0, 0, CAM_D] }}
+      camera={{ fov: FOV, near: 0.05, far: 900, position: [0, 0, CAM_D] }}
       gl={{ antialias: !small, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
       resize={{ offsetSize: true, scroll: false }}
       aria-hidden
     >
       <Rig />
       <AdaptiveResolution max={maxDpr} />
-      <CornerLight shadows={!small} />
-      <Forest small={small} />
+      <KeyLight shadows={!small} />
+      <Seascape small={small} />
       <Hands onReady={onReady} />
       <Petals count={petals} castShadows={false} />
       <Aisle />

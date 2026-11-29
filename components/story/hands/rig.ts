@@ -24,7 +24,9 @@ export const FINGERS = Object.keys(CHAINS) as Finger[];
 /** Centre of the wrist cross-section in bind space; the rig's root sits here. */
 export const WRIST = new THREE.Vector3(0.018, 0.056, 0.0);
 
-export const POSES: Record<"reach" | "grace" | "grip" | "heart", Pose> = {
+export const POSES: Record<"reach" | "grace" | "grip" | "heart" | "open", Pose> = {
+  // an open hand, palm up, fingers softly curved — reaching out to receive the other hand
+  open: { thumb: [0.0, 0.05, 0.06], index: [0.1, 0.16, 0.08], middle: [0.14, 0.2, 0.1], ring: [0.2, 0.24, 0.12], pinky: [0.26, 0.28, 0.14] },
   // half a heart: fingers curved into a "C", thumb swung across (see thumbOpp / thumbSpread)
   heart: { thumb: [0.05, 0.2, 0.25], index: [0.55, 0.95, 0.55], middle: [0.62, 1.0, 0.55], ring: [0.7, 1.0, 0.5], pinky: [0.78, 0.95, 0.45] },
   reach: { thumb: [0.05, 0.12, 0.1], index: [0.1, 0.14, 0.08], middle: [0.16, 0.2, 0.1], ring: [0.22, 0.25, 0.12], pinky: [0.28, 0.3, 0.14] },

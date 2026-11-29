@@ -1,37 +1,37 @@
 // Scroll timeline for the hero (story.p from 0 → 1), shared by the 3D scene and the DOM overlay.
 import { easeInOut, range, smooth } from "./progress";
 
-export const TL = {
-  introEnd: 0.035,
-  cultEnd: 0.7, // cultures shown between introEnd and here
-  claspEnd: 0.765, // hands meet and form the heart
-  shakeEnd: 0.815, // the heart holds, then beats twice — then the camera zooms through the heart's opening
-  dissolve: 0.846, // as the camera passes the hands they burst into rose petals
-  pass: 0.85, // the camera is through the heart
-  burstEnd: 0.868,
-  pathEnd: 0.965, // the camera arrives at the aisle and the petals settle
-  flash: 0.93, // camera flashes start
-  couple: [0.87, 0.95] as const,
-};
-
 /**
  * The 25-traditions opening (hands reaching through each culture) is switched off for now. Set to true to bring it back.
  */
 export const SHOW_TRADITIONS = false;
-/** Top of the page: the finished heart, with the couple waiting beyond it. */
-export const STORY_START = SHOW_TRADITIONS ? 0 : 0.8;
-/**
- * Where a fresh visit lands: part-way into the zoom through the heart. Scrolling up rewinds to the full heart
- * (STORY_START); scrolling down carries on into the aisle.
- */
-export const STORY_ENTRY = SHOW_TRADITIONS ? 0 : 0.842;
 
-/** Stage 1 of the zoom: the camera accelerates from the heart into its opening (0 → 1). */
+export const TL = {
+  introEnd: 0.035,
+  cultEnd: 0.7, // cultures shown between introEnd and here
+  // the hand-holding sequence (after the reference clip): arms come down from the top corners…
+  touch: 0.835, // …until the fingertips meet
+  claspEnd: 0.858, // the hands slide together into a held clasp
+  shakeEnd: 0.876, // they hold and sway — then the camera zooms into the joined hands
+  dissolve: 0.894, // as the camera reaches the hands they burst into rose petals
+  pass: 0.905, // the camera is through, out over the sea
+  burstEnd: 0.918,
+  pathEnd: 0.97, // the camera arrives at the island aisle and the petals settle
+  flash: 0.945, // camera flashes start
+  couple: [0.87, 0.95] as const,
+};
+
+/** Top of the page: the sunset, just before the hands reach in. */
+export const STORY_START = SHOW_TRADITIONS ? 0 : 0.8;
+/** Where a fresh visit lands (the top of the story). */
+export const STORY_ENTRY = STORY_START;
+
+/** Zoom stage 1: the camera accelerates into the joined hands (0 → 1). */
 export const passAt = (p: number) => range(p, TL.shakeEnd, TL.pass) ** 2.2;
-/** Stage 2: having passed through the heart, the camera eases out over the aisle (0 → 1). */
-export const aisleAt = (p: number) => easeInOut(range(p, TL.pass, TL.pathEnd - 0.02)); // steady: each scroll moves you the same distance
-/** The aisle lights up just before the zoom, so it's already waiting beyond the heart. */
-export const nightAt = (p: number) => smooth(range(p, TL.shakeEnd - 0.05, TL.shakeEnd - 0.015));
+/** Zoom stage 2: out over the sea to the island aisle, at a steady pace (0 → 1). */
+export const aisleAt = (p: number) => easeInOut(range(p, TL.pass, TL.pathEnd - 0.02));
+/** The island aisle is lit from the start: it waits on the horizon beyond the hands. */
+export const nightAt = (p: number) => (SHOW_TRADITIONS ? smooth(range(p, TL.shakeEnd - 0.05, TL.shakeEnd - 0.015)) : 1);
 
 export type Attire = { prev: number; cur: number; mix: number };
 
