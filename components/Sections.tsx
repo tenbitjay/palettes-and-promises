@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import MobileMenu from "./MobileMenu";
 import { experiences, process, services, site, testimonials } from "@/lib/site";
 import { Mandala } from "./Mandala";
 
@@ -18,7 +19,8 @@ export function Header() {
           <li><Link href="/#process">Process</Link></li>
         </ul>
       </nav>
-      <Link href="/#enquire" className="btn btn--small">Enquire</Link>
+      <Link href="/#enquire" className="btn btn--small header-enquire">Enquire</Link>
+      <MobileMenu />
     </header>
   );
 }

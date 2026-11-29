@@ -9,8 +9,8 @@ export const TL = {
   dissolve: 0.846, // as the camera passes the hands they burst into rose petals
   pass: 0.85, // the camera is through the heart
   burstEnd: 0.868,
-  pathEnd: 0.94, // petals settle into the aisle
-  flash: 0.895, // camera flashes start
+  pathEnd: 0.965, // the camera arrives at the aisle and the petals settle
+  flash: 0.93, // camera flashes start
   couple: [0.87, 0.95] as const,
 };
 
@@ -29,8 +29,7 @@ export const STORY_ENTRY = SHOW_TRADITIONS ? 0 : 0.842;
 /** Stage 1 of the zoom: the camera accelerates from the heart into its opening (0 → 1). */
 export const passAt = (p: number) => range(p, TL.shakeEnd, TL.pass) ** 2.2;
 /** Stage 2: having passed through the heart, the camera eases out over the aisle (0 → 1). */
-export const aisleAt = (p: number) => 1 - (1 - range(p, TL.pass, TL.pathEnd - 0.02)) ** 3;
-void easeInOut;
+export const aisleAt = (p: number) => easeInOut(range(p, TL.pass, TL.pathEnd - 0.02)); // steady: each scroll moves you the same distance
 /** The aisle lights up just before the zoom, so it's already waiting beyond the heart. */
 export const nightAt = (p: number) => smooth(range(p, TL.shakeEnd - 0.05, TL.shakeEnd - 0.015));
 

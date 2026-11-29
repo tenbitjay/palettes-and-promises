@@ -67,9 +67,12 @@ float ringLine(float r, float s, float w){ float d = abs(fract(r / s + 0.5) - 0.
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-float dn = vnoise(vBind * 150.0) * 0.75 + vnoise(vBind * 420.0) * 0.25;
-if (uDissolve > 0.0 && dn < uDissolve * 1.05) discard;
-float dEdge = uDissolve > 0.0 ? 1.0 - smoothstep(0.0, 0.07, dn - uDissolve * 1.05) : 0.0;
+float dEdge = 0.0;
+if (uDissolve > 0.0) {
+  float dn = vnoise(vBind * 150.0) * 0.75 + vnoise(vBind * 420.0) * 0.25;
+  if (dn < uDissolve * 1.05) discard;
+  dEdge = 1.0 - smoothstep(0.0, 0.07, dn - uDissolve * 1.05);
+}
 
 float tipD = 1e3; vec3 tipV = vec3(1.0);
 for (int i = 0; i < 5; i++) { vec3 dv = vBind - uTips[i]; float d = length(dv); if (d < tipD) { tipD = d; tipV = dv; } }
@@ -87,10 +90,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3(0.30, 0.
 float kn = 0.0; float crease = 0.0;
 for (int i = 0; i < 14; i++) {
   vec3 j = uKnuckles[i];
+  float dj = length(vBind - j);
+  if (dj > 0.016) continue;
   float lat = length(vBind.xz - j.xz);
   float dy = vBind.y - j.y;
   float near = 1.0 - smoothstep(0.008, 0.0125, lat);
-  kn = max(kn, (1.0 - smoothstep(0.003, 0.011, length(vBind - j))));
+  kn = max(kn, (1.0 - smoothstep(0.003, 0.011, dj)));
   float lines = 0.0;
   for (int k = -2; k <= 2; k++) lines = max(lines, 1.0 - smoothstep(0.00025, 0.0006, abs(dy - float(k) * 0.0017 - 0.0005 * sin(vBind.z * 900.0))));
   crease = max(crease, lines * near * (1.0 - smoothstep(0.002, 0.0055, abs(dy))));
@@ -104,7 +109,9 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 0.9, 0.88), (1.0 - smoothstep(0.00
 float hm = 1.0 - smoothstep(0.0105, 0.0125, tipD);
 vec2 q = vec2(vBind.y - 0.012, vBind.z + 0.002);
 float r = length(q); float ang = atan(q.y, q.x);
-if (uHennaStyle < 0.5) {
+if (uHenna < 0.001) {
+  // no henna on this hand
+} else if (uHennaStyle < 0.5) {
   float rr = r * (1.0 + 0.13 * sin(ang * 8.0));
   float m = max(ringLine(rr, 0.0062, 0.00055), 1.0 - smoothstep(0.0032, 0.0040, r));
   float petals = (1.0 - smoothstep(0.0, 0.18, abs(sin(ang * 12.0)))) * step(0.012, r) * step(r, 0.019);
@@ -164,9 +171,12 @@ export function makeSleeveMaterial() {
   vec4 sampledDiffuseColor = mix(texture2D(map, vMapUv), texture2D(uMap2, vMapUv), uMix);
   diffuseColor *= sampledDiffuseColor;
 #endif
-float dn = vnoise(vLocal * 150.0) * 0.75 + vnoise(vLocal * 420.0) * 0.25;
-if (uDissolve > 0.0 && dn < uDissolve * 1.05) discard;
-float dEdge = uDissolve > 0.0 ? 1.0 - smoothstep(0.0, 0.07, dn - uDissolve * 1.05) : 0.0;`,
+float dEdge = 0.0;
+if (uDissolve > 0.0) {
+  float dn = vnoise(vLocal * 150.0) * 0.75 + vnoise(vLocal * 420.0) * 0.25;
+  if (dn < uDissolve * 1.05) discard;
+  dEdge = 1.0 - smoothstep(0.0, 0.07, dn - uDissolve * 1.05);
+}`,
       )
       .replace("#include <emissivemap_fragment>", DISSOLVE_EMISSIVE);
   };
@@ -452,12 +462,9 @@ export function sleeveRoughness(style: Sleeve["style"]) {
 
 export function makePetalMaterial(detail: THREE.Texture) {
   detail.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshStandardMaterial({
     map: detail,
-    roughness: 0.62,
-    sheen: 1,
-    sheenRoughness: 0.32,
-    sheenColor: new THREE.Color("#ffc7cf"),
+    roughness: 0.6,
     side: THREE.DoubleSide,
   });
   m.onBeforeCompile = (s) => {
@@ -475,7 +482,7 @@ float edge = smoothstep(0.3, 0.5, abs(pu.x - 0.5)) + smoothstep(0.86, 1.0, pu.y)
 diffuseColor.rgb *= 1.0 - 0.22 * clamp(edge, 0.0, 1.0);
 #endif`,
       )
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.07;");
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.12; // soft, velvety glow in place of physical sheen");
   };
   m.customProgramCacheKey = () => "pp-petal";
   return m;

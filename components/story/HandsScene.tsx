@@ -36,6 +36,8 @@ const FLOOR = -1.4;
 const COUPLE_Z = -3;
 /** The hands stand this far in front of the aisle, so the aisle is seen through the heart. */
 const HZ = 4.5;
+/** How far beyond the heart the aisle sits, deep in a forest clearing. */
+const AISLE_Z = -30;
 const CAM_D = 6;
 const FOV = 35;
 
@@ -451,6 +453,7 @@ function Petals({ count, castShadows }: { count: number; castShadows: boolean })
         target.set((r() - 0.5) * 4.2, FLOOR + 0.4 + r() * 2.4, lerp(0.2, -7.5, r()));
         tq = new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * PI * 2, r() * PI * 2, r() * PI * 2));
       }
+      target.z += AISLE_Z;
       // petals are born along the outline of the hands' heart, then blown outwards
       const ht = r() * PI * 2;
       const hx = 16 * Math.sin(ht) ** 3;
@@ -493,6 +496,8 @@ function Petals({ count, castShadows }: { count: number; castShadows: boolean })
   }, [count]);
 
   const T = useMemo(() => ({ m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), qs: new THREE.Quaternion(), s: new THREE.Vector3(), mid: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3() }), []);
+  const floaters = useMemo(() => data.map((d, i) => (d.float ? i : -1)).filter((i) => i >= 0), [data]);
+  const last = useRef({ p: -1, aspect: -1 });
 
   useFrame((state) => {
     const m = mesh.current;
@@ -501,10 +506,19 @@ function Petals({ count, castShadows }: { count: number; castShadows: boolean })
     m.visible = p > TL.dissolve - 0.004;
     if (!m.visible) return;
     const t = state.clock.elapsedTime;
-    const { S } = layout(state.size.width / state.size.height);
+    const aspect = state.size.width / state.size.height;
+    const { S } = layout(aspect);
     const handScale = S / 7.8;
+    // nothing moved: only the few petals still drifting in the air need updating
+    const still = p === last.current.p && aspect === last.current.aspect;
+    last.current.p = p;
+    last.current.aspect = aspect;
+    if (still && p < TL.pathEnd) return;
+    const list = still ? floaters : null;
+    const n = list ? list.length : data.length;
 
-    for (let i = 0; i < data.length; i++) {
+    for (let k = 0; k < n; k++) {
+      const i = list ? list[k] : k;
       const d = data[i];
       const a = 1 - Math.pow(1 - range(p, TL.dissolve + d.d1 * 0.012, TL.burstEnd), 3);
       const b = easeInOut(range(p, TL.burstEnd - 0.008 + d.d2 * 0.035, TL.pathEnd - 0.03 + d.d2 * 0.03));
@@ -541,7 +555,7 @@ function Petals({ count, castShadows }: { count: number; castShadows: boolean })
   });
 
   return (
-    <instancedMesh ref={mesh} args={[geo, mat, count]} frustumCulled={false} visible={false} castShadow={castShadows} receiveShadow />
+    <instancedMesh ref={mesh} args={[geo, mat, count]} frustumCulled={false} visible={false} castShadow={castShadows} />
   );
 }
 
@@ -607,7 +621,6 @@ function Aisle() {
       heads.setMatrixAt(i, m);
     });
     bodies.frustumCulled = heads.frustumCulled = false;
-    bodies.castShadow = heads.castShadow = true;
     return { bodies, heads };
   }, [guests]);
   const flashes = useMemo(() => {
@@ -688,7 +701,7 @@ function Aisle() {
   });
 
   return (
-    <>
+    <group position={[0, 0, AISLE_Z]}>
       <mesh ref={glow} rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.004, -2.5]} visible={false}>
         <planeGeometry args={[16, 16]} />
         <meshBasicMaterial map={tex.glow} transparent opacity={0} depthWrite={false} />
@@ -729,7 +742,7 @@ function Aisle() {
       {[0, 1, 2].map((k) => (
         <pointLight key={k} ref={(l) => void (pool.current[k] = l)} intensity={0} distance={7} decay={1.4} color="#f4f6ff" />
       ))}
-    </>
+    </group>
   );
 }
 
@@ -744,7 +757,7 @@ function Rig() {
   const pos = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
-    scene.fog = new THREE.Fog("#000000", 9, 26);
+    scene.fog = new THREE.Fog("#16202c", 7, 58); // misty night-blue: far trees fade lighter, near ones stay dark
     const pm = new THREE.PMREMGenerator(gl);
     const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
@@ -771,9 +784,9 @@ function Rig() {
     // parallax zoom, stage 1: accelerate into the opening of the heart (the hands sweep past the frame edges)
     pos.lerp(_p.set(0, heartY, HZ - 0.5), pass);
     // stage 2: ease out over the aisle that was waiting beyond it
-    pos.lerp(narrow ? _p.set(0, 0.25, 5.4) : _p.set(0, -0.05, 3.1), k);
+    pos.lerp(narrow ? _p.set(0, 0.25, 5.4 + AISLE_Z) : _p.set(0, -0.05, 3.1 + AISLE_Z), k);
     pos.x += Math.sin(t * 0.25) * lerp(0.04, 0.12, k);
-    look.set(0, heartY, HZ - 6).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6), k);
+    look.set(0, heartY, HZ - 6).lerp(_p.set(0, narrow ? -0.1 : 0.12, COUPLE_Z - 0.6 + AISLE_Z), k);
     state.camera.position.copy(pos);
     state.camera.lookAt(look);
     // a dark studio: almost no ambient, the corner light does the work
@@ -817,7 +830,7 @@ void main() {
   gl_FragColor = vec4(uColor, facing * along * shimmer * uOpacity);
 }`;
 
-const DUST = 420;
+const DUST = 260;
 
 /**
  * One key light that always sits just outside the top-left corner of the frame (it rides with the camera):
@@ -881,7 +894,7 @@ function CornerLight({ shadows }: { shadows: boolean }) {
       spot.current.position.copy(v.L);
       // keep the subject's exposure steady as the camera (and the lamp riding with it) moves in or out
       const k = aisleAt(p);
-      const focus = _fp.set(0, lerp(0, FLOOR + 1.0, k), lerp(HZ, COUPLE_Z, k));
+      const focus = _fp.set(0, lerp(0, FLOOR + 1.0, k), lerp(HZ, COUPLE_Z + AISLE_Z, k));
       const dist = g.localToWorld(_lw.copy(v.L)).distanceTo(focus);
       spot.current.intensity = 62 * Math.pow(dist / 6.5, 1.6);
     }
@@ -926,12 +939,12 @@ function CornerLight({ shadows }: { shadows: boolean }) {
         distance={40}
         color="#fff1de"
         castShadow={shadows}
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-bias={-0.0003}
         shadow-normalBias={0.02}
         shadow-camera-near={0.3}
-        shadow-camera-far={30}
+        shadow-camera-far={45}
       />
       <primitive object={target} />
       <mesh ref={beam} geometry={beamGeo} material={beamMat} renderOrder={5} />
@@ -952,51 +965,233 @@ const _qd = new THREE.Quaternion();
 const _fp = new THREE.Vector3();
 const _lw = new THREE.Vector3();
 
-/* =================================================== SHADOW BACKDROPS */
+/* ============================================================== FOREST */
 
-/** Dark wall behind the hands (catches their shadows), and a dark floor for the aisle. */
-function Backdrops() {
-  const wall = useRef<THREE.Mesh>(null);
-  const floor = useRef<THREE.Mesh>(null);
-  useFrame(() => {
-    const p = story.p;
-    // the wall hides the aisle until the heart is formed; then the aisle lights up beyond it
-    if (wall.current) wall.current.visible = nightAt(p) < 0.02;
-    if (floor.current) floor.current.visible = nightAt(p) > 0.01;
+/** Dark leafy branches for the foreground (drawn once on a canvas): they frame the view and rush past as we fly in. */
+function foliageTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  const r = rng(8);
+  x.strokeStyle = "rgba(10,14,11,0.95)";
+  x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(20, 230);
+  x.quadraticCurveTo(110, 150, 236, 40);
+  x.stroke();
+  for (let i = 0; i < 90; i++) {
+    const t = r();
+    const bx = 20 + t * 216 + (r() - 0.5) * 70;
+    const by = 230 - t * 190 + (r() - 0.5) * 70;
+    x.save();
+    x.translate(bx, by);
+    x.rotate(r() * PI * 2);
+    x.fillStyle = `rgba(${8 + r() * 10},${14 + r() * 14},${10 + r() * 10},${0.85 + r() * 0.15})`;
+    x.beginPath();
+    x.ellipse(0, 0, 14 + r() * 12, 5 + r() * 4, 0, 0, PI * 2);
+    x.fill();
+    x.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Night sky behind the forest: deep blue-black above, a warm glow low on the horizon at the end of the path. */
+function skyTexture() {
+  const c = document.createElement("canvas");
+  c.width = 8;
+  c.height = 512;
+  const x = c.getContext("2d")!;
+  const g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#060a14");
+  g.addColorStop(0.4, "#15202f");
+  g.addColorStop(0.6, "#2b3647");
+  g.addColorStop(0.69, "#9a8474");
+  g.addColorStop(0.75, "#3a3a44");
+  g.addColorStop(1, "#10151e");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 8, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * A night forest that the camera travels through: pine silhouettes either side of a path, low branches that frame
+ * the shot, fireflies, and a glowing sky at the far end. Near things pass quickly and far things slowly, so the
+ * zoom reads as real depth (the-goonies.webflow.io-style parallax), and the fog makes the distance feel vast.
+ */
+function Forest({ small }: { small: boolean }) {
+  const trees = small ? 170 : 320;
+  const fireflies = useRef<THREE.Points>(null);
+  const glowMat = useRef<THREE.SpriteMaterial>(null);
+
+  const built = useMemo(() => {
+    const r = rng(314);
+    const crowns = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(1, 1, 7, 1),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      trees * 3,
+    );
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.16, 1, 6), new THREE.MeshStandardMaterial({ color: "#0b0907", roughness: 1 }), trees);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const col = new THREE.Color();
+    const up = new THREE.Vector3(0, 1, 0);
+    let placed = 0;
+    let guard = 0;
+    while (placed < trees && guard++ < trees * 20) {
+      const z = lerp(HZ + 3, AISLE_Z - 32, r());
+      const nearAisle = z < AISLE_Z + 9 && z > AISLE_Z - 12;
+      const behind = z <= AISLE_Z - 12;
+      const side = r() < 0.5 ? -1 : 1;
+      const h = 5 + r() * 9;
+      const crown = 1.55 * (h / 9) * 1.15; // widest the lowest tier can be
+      const x = side * ((nearAisle ? 4.8 : 2.2) + crown + Math.pow(r(), 0.8) * 16);
+      if (behind && Math.abs(x) < 5 + crown) continue; // keep a window of sky open straight down the path
+      p.set(x, FLOOR + h * 0.18, z);
+      sc.set(0.8 + h * 0.04, h * 0.36, 0.8 + h * 0.04);
+      m.compose(p, q.identity(), sc);
+      trunks.setMatrixAt(placed, m);
+      for (let k = 0; k < 3; k++) {
+        const rad = (1.55 - k * 0.4) * (h / 9) * (0.85 + r() * 0.3);
+        const ch = h * 0.4;
+        p.set(x + (r() - 0.5) * 0.15, FLOOR + h * 0.3 + k * h * 0.2 + ch / 2, z);
+        q.setFromAxisAngle(up, r() * PI * 2);
+        m.compose(p, q, sc.set(rad, ch, rad));
+        crowns.setMatrixAt(placed * 3 + k, m);
+        crowns.setColorAt(placed * 3 + k, col.setRGB(0.035 + r() * 0.02, 0.06 + r() * 0.03, 0.045 + r() * 0.02));
+      }
+      placed++;
+    }
+    crowns.count = placed * 3;
+    trunks.count = placed;
+    crowns.computeBoundingSphere();
+    trunks.computeBoundingSphere();
+
+    // foreground branches framing the path (they swing past the edges of the frame as we travel)
+    const leaves = foliageTexture();
+    const foliage: { pos: THREE.Vector3; scale: number; flip: boolean; rot: number }[] = [];
+    const nF = small ? 26 : 46;
+    for (let i = 0; i < nF; i++) {
+      const side = i % 2 ? 1 : -1;
+      const top = r() < 0.3;
+      foliage.push({
+        pos: new THREE.Vector3(
+          top ? (r() - 0.5) * 4 : side * (1.7 + r() * 2.4),
+          top ? 2.2 + r() * 1.4 : FLOOR + 0.6 + r() * 2.8,
+          lerp(HZ - 1.5, AISLE_Z + 12, Math.pow(r(), 1.3)),
+        ),
+        scale: 2.2 + r() * 2.6,
+        flip: side > 0,
+        rot: (r() - 0.5) * 1.2 + (top ? PI : 0),
+      });
+    }
+
+    // fireflies drifting along the path
+    const nP = small ? 110 : 220;
+    const ff = new Float32Array(nP * 3);
+    for (let i = 0; i < nP; i++) {
+      ff[i * 3] = (r() < 0.5 ? -1 : 1) * (0.8 + r() * 7);
+      ff[i * 3 + 1] = FLOOR + 0.3 + r() * 2.8;
+      ff[i * 3 + 2] = lerp(HZ, AISLE_Z - 6, r());
+    }
+    return { crowns, trunks, leaves, foliage, ff, sky: skyTexture(), glow: flashTexture() };
+  }, [trees, small]);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (fireflies.current) {
+      (fireflies.current.material as THREE.PointsMaterial).opacity = 0.55 + Math.sin(t * 1.7) * 0.25;
+      fireflies.current.position.y = Math.sin(t * 0.4) * 0.12;
+    }
+    if (glowMat.current) glowMat.current.opacity = 0.75 + Math.sin(t * 0.25) * 0.06;
   });
+
+  const pathLen = HZ + 2 - (AISLE_Z + 5);
   return (
-    <>
-      <mesh ref={wall} position={[0, 0, HZ - 2.4]} receiveShadow>
-        <planeGeometry args={[40, 24]} />
-        <meshStandardMaterial color="#141114" roughness={0.95} />
+    <group>
+      {/* sky and horizon glow (not fogged: they are the light the forest is silhouetted against) */}
+      <mesh position={[0, FLOOR + 18, AISLE_Z - 50]} renderOrder={-10}>
+        <planeGeometry args={[320, 90]} />
+        <meshBasicMaterial map={built.sky} fog={false} depthWrite={false} />
       </mesh>
-      <mesh ref={floor} rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.006, -4]} receiveShadow visible={false}>
-        <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color="#110e12" roughness={0.9} />
+      <sprite position={[0, FLOOR + 3.5, AISLE_Z - 46]} scale={[70, 26, 1]} renderOrder={-9}>
+        <spriteMaterial ref={glowMat} map={built.glow} color="#f2c896" transparent opacity={0.75} fog={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      {/* forest floor and the path to the clearing */}
+      <mesh rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.012, -28]}>
+        <planeGeometry args={[160, 170]} />
+        <meshStandardMaterial color="#050806" roughness={1} />
       </mesh>
-    </>
+      <mesh rotation={[-PI / 2, 0, 0]} position={[0, FLOOR - 0.006, AISLE_Z + 5 + pathLen / 2]}>
+        <planeGeometry args={[1.6, pathLen]} />
+        <meshStandardMaterial color="#17120d" roughness={1} />
+      </mesh>
+      <primitive object={built.trunks} />
+      <primitive object={built.crowns} />
+      {built.foliage.map((fo, i) => (
+        <sprite key={i} position={fo.pos} scale={[fo.flip ? -fo.scale : fo.scale, fo.scale, 1]}>
+          <spriteMaterial map={built.leaves} rotation={fo.rot} transparent depthWrite={false} />
+        </sprite>
+      ))}
+      <points ref={fireflies}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[built.ff, 3]} />
+        </bufferGeometry>
+        <pointsMaterial map={built.glow} color="#ffd27a" size={0.09} transparent opacity={0.6} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </points>
+    </group>
   );
+}
+
+/** Watches frame time and trades resolution for smoothness on slower devices. */
+function AdaptiveResolution({ max }: { max: number }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ dpr: Math.min(max, typeof window !== "undefined" ? window.devicePixelRatio : 1), acc: 0, frames: 0 });
+  useFrame((_, dt) => {
+    const s = st.current;
+    s.acc += Math.min(dt, 0.25);
+    s.frames++;
+    if (s.acc < 1) return;
+    const avg = s.acc / s.frames; // seconds per frame over the last second
+    s.acc = 0;
+    s.frames = 0;
+    let next = s.dpr;
+    if (avg > 1 / 45) next = Math.max(0.75, s.dpr - 0.25);
+    else if (avg < 1 / 58) next = Math.min(max, s.dpr + 0.125);
+    if (next !== s.dpr) {
+      s.dpr = next;
+      setDpr(next);
+    }
+  });
+  return null;
 }
 
 export default function HandsScene({ active, onReady }: { active: boolean; onReady?: () => void }) {
   const small = typeof window !== "undefined" && window.innerWidth < 760;
-  const petals = small ? 2000 : 3400;
+  const petals = small ? 1000 : 2200;
+  const maxDpr = small ? 1.25 : 1.5;
   return (
     <Canvas
       className="story__canvas"
-      shadows="soft"
-      dpr={[1, 1.75]}
+      shadows={small ? false : "percentage"}
+      dpr={[0.75, maxDpr]}
       frameloop={active ? "always" : "never"}
-      camera={{ fov: FOV, near: 0.05, far: 60, position: [0, 0, CAM_D] }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
+      camera={{ fov: FOV, near: 0.05, far: 220, position: [0, 0, CAM_D] }}
+      gl={{ antialias: !small, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
       resize={{ offsetSize: true, scroll: false }}
       aria-hidden
     >
       <Rig />
-      <CornerLight shadows />
-      <Backdrops />
+      <AdaptiveResolution max={maxDpr} />
+      <CornerLight shadows={!small} />
+      <Forest small={small} />
       <Hands onReady={onReady} />
-      <Petals count={petals} castShadows={!small} />
+      <Petals count={petals} castShadows={false} />
       <Aisle />
     </Canvas>
   );
