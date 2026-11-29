@@ -6,7 +6,7 @@ import CoupleChapters from "@/components/CoupleChapters";
 import ProjectGallery from "@/components/ProjectGallery";
 import { Footer, Header } from "@/components/Sections";
 import { projectBySlug, projectHref, projects } from "@/lib/projects";
-import { site } from "@/lib/site";
+import { absUrl, site } from "@/lib/site";
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }));
@@ -16,7 +16,16 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = projectBySlug((await params).slug);
-  return p ? { title: `${p.title} — ${site.name}`, description: p.intro } : {};
+  if (!p) return {};
+  const title = `${p.title} — ${site.name}`;
+  const image = { url: absUrl(p.cover.src, true), alt: p.cover.alt };
+  return {
+    title,
+    description: p.intro,
+    alternates: { canonical: absUrl(projectHref(p)) },
+    openGraph: { title, description: p.intro, type: "article", url: absUrl(projectHref(p)), images: [image] },
+    twitter: { card: "summary_large_image", title, description: p.intro, images: [image.url] },
+  };
 }
 
 /**

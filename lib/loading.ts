@@ -4,9 +4,9 @@
  * What the opening screen needs before it is shown, and how much each part weighs in the preloader's
  * percentage. Parts report themselves ready (or partly ready); the preloader adds them up.
  */
-export type LoadKey = "fonts" | "window" | "photo" | "bloom" | "pics";
+export type LoadKey = "fonts" | "window" | "photo" | "bloom";
 
-const WEIGHTS: Record<LoadKey, number> = { fonts: 10, window: 30, photo: 20, bloom: 25, pics: 15 };
+const WEIGHTS: Record<LoadKey, number> = { fonts: 15, window: 35, photo: 25, bloom: 25 };
 
 const done = new Set<LoadKey>();
 const partial: Partial<Record<LoadKey, number>> = {};

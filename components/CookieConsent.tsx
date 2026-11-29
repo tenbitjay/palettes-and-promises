@@ -30,15 +30,14 @@ export default function CookieConsent() {
   return (
     <div className="consent-banner" role="dialog" aria-live="polite" aria-label="Cookie preferences">
       <p>
-        We use only essential storage to run this site. With your permission we&rsquo;d also use privacy-friendly analytics to
-        improve it. <Link href="/privacy">Privacy policy</Link>
+        Essential storage only, plus privacy-friendly analytics if you allow it. <Link href="/privacy">Privacy</Link>
       </p>
       <div className="consent-banner__actions">
         <button className="btn btn--ghost btn--small" onClick={() => choose("essential")}>
-          Essential only
+          Essential
         </button>
         <button className="btn btn--small" onClick={() => choose("all")}>
-          Accept analytics
+          Allow analytics
         </button>
       </div>
     </div>
