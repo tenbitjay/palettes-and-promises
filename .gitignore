@@ -16,3 +16,7 @@ next-env.d.ts
 
 # Reference photos (licensed stock, reference only) - never commit or deploy
 ref/
+
+# Local env files the Vercel CLI writes (e.g. its OIDC token); the template stays tracked
+.env*
+!.env.example

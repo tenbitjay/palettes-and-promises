@@ -19,7 +19,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  * small detail shots counter-turn on the right, and whichever photo reaches the middle settles there with its
  * caption between the two.
  *
- * - Scroll mode (default): the wheels turn with the scroll.
+ * - Scroll mode (default): the wheels turn with the scroll. Pointing at a photo zooms it up to fit the screen;
+ *   on a phone, tapping a photo opens it fitted to the screen.
  * - Auto mode: every second or two the wheel spins to a random photo, slowing to a stop like a real wheel.
  *   Resting the mouse on it stops it; pointing at a photo zooms that photo up to fit the screen. On a phone,
  *   tapping a photo opens it fitted to the screen. Previous / pause / next buttons are always there.
@@ -238,7 +239,7 @@ export default function GalleryWheel({
               aria-label={`${action}: ${it.title}`}
               data-cursor="Open"
               onClick={(e) => onCardClick(e, i)}
-              {...(auto ? hover : {})}
+              {...hover}
             >
               {media}
             </Link>
@@ -251,7 +252,7 @@ export default function GalleryWheel({
               aria-label={`${action}: ${it.title}`}
               data-cursor="View"
               onClick={(e) => onCardClick(e, i)}
-              {...(auto ? hover : {})}
+              {...hover}
             >
               {media}
             </button>

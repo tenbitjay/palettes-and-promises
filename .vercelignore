@@ -4,3 +4,8 @@
 .env
 .env*.local
 ref/
+.mcp.json
+.next/
+out/
+node_modules/
+*.tsbuildinfo
