@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/lib/site";
+import { STATIC_SITE } from "@/lib/asset";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 type Status = { kind: "idle" | "sending" | "ok" | "error"; msg?: string };
@@ -41,6 +43,14 @@ export default function Enquiry() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
+    if (STATIC_SITE) {
+      // the GitHub Pages preview has no server to receive enquiries
+      setStatus({
+        kind: "error",
+        msg: "Online enquiries aren't switched on in this preview yet — please WhatsApp or call us using the buttons below.",
+      });
+      return;
+    }
     setStatus({ kind: "sending" });
     try {
       const res = await fetch("/api/enquiry", {
@@ -120,7 +130,7 @@ export default function Enquiry() {
               <input type="checkbox" name="consent" value="yes" required />
               <span>
                 I agree to {site.name} using these details to reply to my enquiry, as described in the{" "}
-                <a href="/privacy">privacy policy</a>.
+                <Link href="/privacy">privacy policy</Link>.
               </span>
             </label>
             {SITE_KEY && <div className="cf-turnstile" data-sitekey={SITE_KEY} data-size="flexible" data-appearance="interaction-only" />}

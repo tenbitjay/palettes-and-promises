@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { allPairs, cultures, type Accessory, type HandLook } from "@/lib/cultures";
+import { asset } from "@/lib/asset";
 import { easeInOut, lerp, range, smooth, story } from "./progress";
 import { aisleAt, attireAt, nightAt, passAt, TL, type Attire } from "./timeline";
 import { HandRig, mixPose, emptyPose, POSES, WRIST } from "./hands/rig";
@@ -238,7 +239,7 @@ function Hands({ onReady }: { onReady?: () => void }) {
 
   useEffect(() => {
     let disposed = false;
-    new GLTFLoader().load("/models/hands/right.glb", (gltf) => {
+    new GLTFLoader().load(asset("/models/hands/right.glb"), (gltf) => {
       if (disposed || !group.current) return;
       const bride = buildHand(gltf.scene, "bride");
       const groom = buildHand(gltf.scene, "groom");
@@ -405,7 +406,7 @@ function Petals({ count, castShadows }: { count: number; castShadows: boolean })
   const mesh = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => rosePetalGeometry(), []);
   const mat = useMemo(() => {
-    const tex = new THREE.TextureLoader().load("/textures/rose-petal-detail.jpg");
+    const tex = new THREE.TextureLoader().load(asset("/textures/rose-petal-detail.jpg"));
     return makePetalMaterial(tex);
   }, []);
 

@@ -1,23 +1,24 @@
 import Image from "next/image";
+import Link from "next/link";
 import { experiences, process, services, site, testimonials } from "@/lib/site";
 import { Mandala } from "./Mandala";
 
 export function Header() {
   return (
     <header className="site-header">
-      <a href="#top" className="brand" aria-label={`${site.name} home`}>
+      <Link href="/#top" className="brand" aria-label={`${site.name} home`}>
         <Mandala size={28} className="brand__mark" />
         <span>{site.name}</span>
-      </a>
+      </Link>
       <nav aria-label="Primary">
         <ul>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#experiences">Experiences</a></li>
-          <li><a href="#gallery">Gallery</a></li>
-          <li><a href="#process">Process</a></li>
+          <li><Link href="/#services">Services</Link></li>
+          <li><Link href="/#experiences">Experiences</Link></li>
+          <li><Link href="/#gallery">Gallery</Link></li>
+          <li><Link href="/#process">Process</Link></li>
         </ul>
       </nav>
-      <a href="#enquire" className="btn btn--small">Enquire</a>
+      <Link href="/#enquire" className="btn btn--small">Enquire</Link>
     </header>
   );
 }
@@ -172,7 +173,7 @@ export function Footer() {
       <p className="footer__tag">{site.tagline}</p>
       <p>{site.locations.join(" · ")}</p>
       <p className="footer__links">
-        <a href="/privacy">Privacy policy</a>
+        <Link href="/privacy">Privacy policy</Link>
         <span aria-hidden="true">·</span>
         <a href={site.phoneHref}>{site.phone}</a>
         <span aria-hidden="true">·</span>

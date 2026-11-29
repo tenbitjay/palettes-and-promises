@@ -41,13 +41,29 @@ const securityHeaders = [
   },
 ];
 
-const nextConfig: NextConfig = {
-  poweredByHeader: false,
-  reactStrictMode: true,
-  images: { formats: ["image/avif", "image/webp"] },
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
-};
+/**
+ * GitHub Pages preview build (GITHUB_PAGES=true): a fully static export served from
+ * https://<user>.github.io/<repo>/. Pages has no server, so there is no image optimiser,
+ * no custom headers and no API route (the workflow removes app/api before building).
+ */
+const pages = process.env.GITHUB_PAGES === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+
+const nextConfig: NextConfig = pages
+  ? {
+      output: "export",
+      basePath,
+      trailingSlash: true,
+      reactStrictMode: true,
+      images: { unoptimized: true },
+    }
+  : {
+      poweredByHeader: false,
+      reactStrictMode: true,
+      images: { formats: ["image/avif", "image/webp"] },
+      async headers() {
+        return [{ source: "/:path*", headers: securityHeaders }];
+      },
+    };
 
 export default nextConfig;

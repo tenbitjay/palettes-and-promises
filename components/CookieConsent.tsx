@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const KEY = "pp-consent-v1";
@@ -30,7 +31,7 @@ export default function CookieConsent() {
     <div className="consent-banner" role="dialog" aria-live="polite" aria-label="Cookie preferences">
       <p>
         We use only essential storage to run this site. With your permission we&rsquo;d also use privacy-friendly analytics to
-        improve it. <a href="/privacy">Privacy policy</a>
+        improve it. <Link href="/privacy">Privacy policy</Link>
       </p>
       <div className="consent-banner__actions">
         <button className="btn btn--ghost btn--small" onClick={() => choose("essential")}>
