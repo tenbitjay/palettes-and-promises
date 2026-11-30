@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { asset } from "@/lib/asset";
-import { playQuietly, setDarkChrome } from "@/lib/video";
+import { film, PHONE_MEDIA, playQuietly, setDarkChrome, applyPhonePoster } from "@/lib/video";
 
 /*
  * ─── Settings: the values worth tweaking ───────────────────────────────────────────────────────────────────────────
@@ -95,7 +95,8 @@ function strokeCentre(t: SVGTextElement, index: number): { x: number; y: number;
 }
 
 /** the scene behind the word: the reel cut from the studio's own showreel (swap for any video, or an <img>) */
-const SCENE = { src: asset("/film/reel.mp4"), poster: asset("/film/reel.jpg") };
+// on phones held upright, a portrait cut framed on each shot's subject (scripts/cut-phone-clips.py)
+const SCENE = film(asset, "reel");
 
 /**
  * "Zoom through the text" opening. A full-screen solid layer with the studio's name cut out of it (an SVG mask, so the
@@ -278,9 +279,11 @@ export default function Opening() {
       </h1>
       <div ref={pin} className="opening__pin">
         <video
-          ref={scene}
+          ref={(v) => {
+            scene.current = v;
+            applyPhonePoster(v, SCENE.phonePoster);
+          }}
           className="opening__scene"
-          src={SCENE.src}
           poster={SCENE.poster}
           autoPlay
           muted
@@ -289,7 +292,10 @@ export default function Opening() {
           preload="auto"
           aria-hidden="true"
           tabIndex={-1}
-        />
+        >
+          <source media={PHONE_MEDIA} src={SCENE.phoneSrc} type="video/mp4" />
+          <source src={SCENE.src} type="video/mp4" />
+        </video>
         <svg ref={svg} className="opening__veil" aria-hidden="true" focusable="false">
           <defs>
             <mask id="opening-mask" maskUnits="userSpaceOnUse" x="-10000" y="-10000" width="20000" height="20000">

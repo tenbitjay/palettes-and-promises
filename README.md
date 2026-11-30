@@ -27,6 +27,7 @@ Copy `.env.example` → `.env.local` and fill in keys (never commit them).
 | `app/api/enquiry/route.ts` | Enquiry endpoint (validation, honeypot, rate limit, Turnstile) — kept, though no form on the site uses it now |
 | `lib/site.ts` | **The studio's name, contact details and locations — edit here** |
 | `public/film/` + `scripts/cut-clips.py` | Web clips cut from the studio's showreel (the 4K original stays in `ref/`, never committed) |
+| `public/film/phone/` + `scripts/cut-phone-clips.py` | Portrait phone cuts of the same clips from the 4K original, each shot framed on its subject (served to phones held upright via `<source media>`) |
 | `next.config.ts` | CSP, HSTS and other security headers |
 
 ## Site structure

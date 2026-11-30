@@ -24,11 +24,42 @@ export function playQuietly(v: HTMLVideoElement | null) {
   });
 }
 
+/** Phones held upright get portrait cuts of each clip, framed on the subject (scripts/cut-phone-clips.py). */
+export const PHONE_MEDIA = "(max-width: 760px) and (orientation: portrait)";
+
+/** the desktop and phone versions of a clip in public/film, and their posters */
+export function film(asset: (p: string) => string, name: string) {
+  return {
+    src: asset(`/film/${name}.mp4`),
+    poster: asset(`/film/${name}.jpg`),
+    phoneSrc: asset(`/film/phone/${name}.mp4`),
+    phonePoster: asset(`/film/phone/${name}.jpg`),
+  };
+}
+
+/** On a phone, swap in the phone poster (the <source media> picks the phone clip on its own). */
+export function applyPhonePoster(v: HTMLVideoElement | null, phonePoster: string) {
+  if (v && window.matchMedia(PHONE_MEDIA).matches && !v.dataset.phonePoster) {
+    v.dataset.phonePoster = "1";
+    v.poster = phonePoster;
+  }
+}
+
+/** the clip this video plays (or would play): the browser's choice, else the first <source> that matches */
+function chosenSrc(v: HTMLVideoElement) {
+  if (v.currentSrc) return v.currentSrc;
+  for (const s of v.querySelectorAll("source")) {
+    const media = s.getAttribute("media");
+    if (!media || window.matchMedia(media).matches) return s.src;
+  }
+  return v.getAttribute("src") || "";
+}
+
 /** Put an <img> of the video's own MP4 in its place, keeping its classes (and following them as they change). */
 function showAsImage(v: HTMLVideoElement) {
   if (v.dataset.asImage) return;
   v.dataset.asImage = "1";
-  const src = v.currentSrc || v.getAttribute("src") || "";
+  const src = chosenSrc(v);
   if (!src) return;
   const img = document.createElement("img");
   img.alt = "";

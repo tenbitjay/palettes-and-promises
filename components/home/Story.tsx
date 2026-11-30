@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/asset";
 import { prefersReducedMotion } from "@/lib/useScrollProgress";
-import { playQuietly, setDarkChrome } from "@/lib/video";
+import { film, PHONE_MEDIA, playQuietly, setDarkChrome, applyPhonePoster } from "@/lib/video";
 
 /** A wedding day in seven moments, every clip cut from the studio's own showreel (see scripts/cut-clips.py). */
 const CHAPTERS = [
@@ -14,7 +14,7 @@ const CHAPTERS = [
   { key: "together", title: "Together", text: "A quiet walk, just the two of you, before the night begins." },
   { key: "celebration", title: "The celebration", text: "Petals in the air and a dance floor that never empties." },
   { key: "forever", title: "Forever", text: "Henna on a shoulder. The small things you will want to hold on to." },
-].map((c) => ({ ...c, src: asset(`/film/${c.key}.mp4`), poster: asset(`/film/${c.key}.jpg`) }));
+].map((c) => ({ ...c, ...film(asset, c.key) }));
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -95,9 +95,9 @@ export default function Story() {
               key={c.key}
               ref={(el) => {
                 films.current[i] = el;
+                applyPhonePoster(el, c.phonePoster);
               }}
               className={`story__film${i === at ? " is-on" : ""}`}
-              src={c.src}
               poster={c.poster}
               muted
               loop
@@ -105,7 +105,10 @@ export default function Story() {
               preload={i === 0 ? "auto" : "none"}
               aria-hidden="true"
               tabIndex={-1}
-            />
+            >
+              <source media={PHONE_MEDIA} src={c.phoneSrc} type="video/mp4" />
+              <source src={c.src} type="video/mp4" />
+            </video>
           ))}
         </div>
         <div className="story__text">
