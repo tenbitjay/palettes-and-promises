@@ -21,7 +21,7 @@ Copy `.env.example` → `.env.local` and fill in keys (never commit them).
 | `app/page.tsx` | Home: opening, statement, the story, real weddings — nothing more |
 | `components/home/Opening.tsx` | "Zoom through the text": the name cut out of white (SVG mask) over the reel; GSAP ScrollTrigger pins it and flies into the "&". Tweak `CONFIG` at the top |
 | `components/SmoothScroll.tsx` | Lenis smooth scrolling on GSAP's ticker (off under reduced motion) |
-| `components/home/Story.tsx` | A wedding day in seven moments: a held screen, a clip per chapter as you scroll |
+| `components/home/Story.tsx` | A wedding day in seven moments: each clip full screen as you scroll, the words over it on a dark gradient |
 | `components/home/Statement.tsx` | One sentence whose words brighten as you scroll through it |
 | `components/Sections.tsx` | The top bar (just the name, hidden on the opening) and the footer (all the links) |
 | `app/api/enquiry/route.ts` | Enquiry endpoint (validation, honeypot, rate limit, Turnstile) — kept, though no form on the site uses it now |
