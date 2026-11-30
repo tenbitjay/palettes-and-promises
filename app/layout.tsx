@@ -44,6 +44,8 @@ export const metadata: Metadata = {
     images: [{ url: absUrl(site.shareImage, true), width: 1200, alt: "Two wedding rings in raking light" }],
   },
   twitter: { card: "summary_large_image", title: site.name, description: site.description, images: [absUrl(site.shareImage, true)] },
+  // the extra versions for the client (/v2/, /v3/) stay out of search results
+  ...(process.env.NEXT_PUBLIC_NOINDEX === "1" ? { robots: { index: false, follow: false } } : {}),
 };
 
 /** What search engines read about the studio. Phone and email join this once the real ones are in lib/site.ts. */

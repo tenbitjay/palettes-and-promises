@@ -420,7 +420,7 @@ button {
   height: 100lvh;
   min-height: 480px;
   overflow: hidden;
-  background: var(--opening-bg, #fff);
+  background: var(--opening-bg, #c9ccd1); /* the silver's mid grey, until the foil is drawn */
 }
 
 .opening__scene {
