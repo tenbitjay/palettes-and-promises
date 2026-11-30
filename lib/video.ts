@@ -2,11 +2,15 @@
 
 /**
  * Start a silent background film in a way phones accept. iPhones only autoplay a video that is muted *as an
- * attribute* (React sets only the property) and inline; and in Low Power Mode they refuse until the visitor touches
- * the page — so if play() is refused, try again on the first touch or click (scrolling with a finger counts).
+ * attribute* (React sets only the property) and inline.
+ *
+ * In Low Power Mode an iPhone refuses every video until a real tap (a finger scrolling does not count), and shows its
+ * own play button. So if play() is refused, the <video> steps aside for an <img> of the same MP4: Safari plays an
+ * MP4 in an image silently and on a loop, like a GIF, even in Low Power Mode — no button, the film keeps moving.
+ * Browsers that cannot show an MP4 as an image get the poster frame instead.
  */
 export function playQuietly(v: HTMLVideoElement | null) {
-  if (!v) return;
+  if (!v || v.dataset.asImage) return;
   v.muted = true;
   v.defaultMuted = true;
   v.setAttribute("muted", "");
@@ -14,15 +18,33 @@ export function playQuietly(v: HTMLVideoElement | null) {
   v.setAttribute("playsinline", "");
   const p = v.play();
   if (!p) return;
-  p.catch(() => {
-    const retry = () => {
-      v.play().catch(() => {});
-      window.removeEventListener("touchend", retry);
-      window.removeEventListener("click", retry);
-    };
-    window.addEventListener("touchend", retry, { passive: true });
-    window.addEventListener("click", retry);
+  p.catch((err: DOMException) => {
+    // only a refusal to autoplay; a pause() arriving before play() started is not one
+    if (err?.name === "NotAllowedError") showAsImage(v);
   });
+}
+
+/** Put an <img> of the video's own MP4 in its place, keeping its classes (and following them as they change). */
+function showAsImage(v: HTMLVideoElement) {
+  if (v.dataset.asImage) return;
+  v.dataset.asImage = "1";
+  const src = v.currentSrc || v.getAttribute("src") || "";
+  if (!src) return;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.setAttribute("aria-hidden", "true");
+  img.decoding = "async";
+  const sync = () => {
+    img.className = `${v.className} is-image-film`;
+  };
+  sync();
+  new MutationObserver(sync).observe(v, { attributes: true, attributeFilter: ["class"] });
+  img.onerror = () => {
+    if (v.poster && !img.src.endsWith(v.poster)) img.src = v.poster;
+  };
+  img.src = src;
+  v.after(img);
+  v.style.display = "none";
 }
 
 const reasons = new Set<string>();
