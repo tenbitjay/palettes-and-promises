@@ -3,9 +3,11 @@ name: Deploy preview to GitHub Pages
 # Static preview of the site at https://<user>.github.io/<repo>/.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
 #
-# A second version for the client is built from the `aisle-opening` branch into /v2/
-# (https://<user>.github.io/<repo>/v2/). Pages only deploys from main, so pushes to that branch
-# re-run this workflow on main (see v2-redeploy.yml). If the branch is deleted, /v2/ simply drops out.
+# Other versions for the client are built from their own branches into sub-folders:
+#   aisle-opening   → /v2/  (https://<user>.github.io/<repo>/v2/)
+#   silver-opening  → /v3/  (https://<user>.github.io/<repo>/v3/)
+# Pages only deploys from main, so pushes to those branches re-run this workflow on main
+# (see v2-redeploy.yml). If a branch is deleted, its folder simply drops out.
 on:
   push:
     branches: [main]
@@ -63,6 +65,29 @@ jobs:
           rm -rf app/api
           npm run build
           cp -r out "$GITHUB_WORKSPACE/out/v2"
+
+      # ---- the client's third version, from the silver-opening branch, at /v3/
+      - name: Is there a third version?
+        id: v3
+        run: |
+          if git ls-remote --exit-code --heads origin silver-opening >/dev/null; then echo "build=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.v3.outputs.build == 'true'
+        with:
+          ref: silver-opening
+          path: v3-src
+      - name: Build the third version into out/v3
+        if: steps.v3.outputs.build == 'true'
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/v3
+          NEXT_PUBLIC_NOINDEX: "1"
+        run: |
+          mv v3-src "$RUNNER_TEMP/v3-src"
+          cd "$RUNNER_TEMP/v3-src"
+          npm ci
+          rm -rf app/api
+          npm run build
+          cp -r out "$GITHUB_WORKSPACE/out/v3"
 
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3

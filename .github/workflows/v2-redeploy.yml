@@ -1,10 +1,11 @@
-name: Redeploy Pages when the client's second version changes
+name: Redeploy Pages when one of the client's other versions changes
 
-# GitHub Pages here only deploys from main, so a push to the aisle-opening branch asks the main
-# Pages workflow to run again; it rebuilds both versions (main at /, the branch at /v2/).
+# GitHub Pages here only deploys from main, so a push to a version branch asks the main Pages
+# workflow to run again; it rebuilds every version (main at /, aisle-opening at /v2/,
+# silver-opening at /v3/).
 on:
   push:
-    branches: [aisle-opening]
+    branches: [aisle-opening, silver-opening]
 
 permissions:
   actions: write
