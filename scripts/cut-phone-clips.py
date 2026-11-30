@@ -19,7 +19,7 @@ os.makedirs(OUT, exist_ok=True)
 PW, PH = 720, 1560  # portrait, a modern phone's shape (about 9 : 19.5)
 SW, SH = 3840, 1728  # the 4K shot without its letterbox bars
 
-# name: (speed, [(start, end, framing), ...])
+# name: (speed, [(start, end, framing[, speed]), ...]) — a shot's own speed, if given, wins over the clip's
 CLIPS = {
     "morning": (0.75, [(0.05, 3.35, ("full", 0.50))]),
     "promise": (0.6, [(20.75, 22.30, ("full", 0.38)), (8.55, 10.10, ("full", 0.55))]),
@@ -30,12 +30,20 @@ CLIPS = {
     "celebration": (0.75, [(39.65, 40.55, ("full", 0.50)), (40.60, 41.70, ("box", 0.418, 0.573, 0.31, 1.00)),
                            (33.05, 34.35, ("full", 0.55))]),
     "forever": (0.6, [(41.75, 43.65, ("full", 0.61)), (43.75, 45.60, ("full", 0.71))]),
-    # the full-screen reel the opening zooms into
-    "reel": (0.75, [(4.30, 5.15, ("band", 0.30, 0.70, 0.04, 0.96)), (0.40, 3.30, ("full", 0.50)),
-                    (10.20, 11.90, ("box", 0.480, 0.654, 0.04, 0.96)), (27.40, 28.55, ("full", 0.41)),
-                    (22.40, 24.00, ("full", 0.68)), (38.15, 39.60, ("full", 0.42)), (39.65, 40.55, ("full", 0.50)),
-                    (33.05, 34.35, ("full", 0.55)), (41.75, 43.65, ("full", 0.61))]),
 }
+
+
+# the full-screen reel the opening zooms into: the story itself, shot by shot in order and framed the same, each at
+# its own chapter's speed — without the dancer, and starting just after the morning's fade from black
+STORY = ["morning", "promise", "rituals", "vows", "together", "celebration", "forever"]
+REEL_LEAVE_OUT = {(33.05, 34.35)}  # the dancer at the celebration
+REEL_FIRST_START = 0.9  # the window shot, once the curtains have begun to open
+CLIPS["reel"] = (1.0, [
+    ((REEL_FIRST_START if (name, k) == ("morning", 0) else a), b, f, CLIPS[name][0])
+    for name in STORY
+    for k, (a, b, f) in enumerate(CLIPS[name][1])
+    if (a, b) not in REEL_LEAVE_OUT
+])
 
 
 def run(args):
@@ -86,9 +94,9 @@ for name, (speed, shots) in CLIPS.items():
     if ONLY and name not in ONLY:
         continue
     args = [FF, "-v", "error", "-y"]
-    for a, b, _ in shots:
+    for a, b, *_ in shots:
         args += ["-ss", f"{a}", "-t", f"{b - a:.3f}", "-i", SRC]
-    chains = [frame_chain(i, f).replace("{speed}", str(speed)) for i, (_, _, f) in enumerate(shots)]
+    chains = [frame_chain(i, shot[2]).replace("{speed}", str(shot[3] if len(shot) > 3 else speed)) for i, shot in enumerate(shots)]
     joined = "".join(f"[v{i}]" for i in range(len(shots)))
     fc = ";".join(chains) + f";{joined}concat=n={len(shots)}:v=1:a=0,format=yuv420p[out]"
     mp4 = os.path.join(OUT, f"{name}.mp4")

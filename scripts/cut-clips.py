@@ -9,7 +9,7 @@ SRC = r"D:\Project04\wedding_makers\ref\Palettes & Promises_Weddings Showreel_Fo
 OUT = r"D:\Project04\wedding_makers\public\film"
 os.makedirs(OUT, exist_ok=True)
 
-# name: (list of (start, end) in the reel, playback speed, width)
+# name: (list of (start, end[, speed]) in the showreel, playback speed, width) — a part's own speed wins
 CLIPS = {
     "rings":       ([(3.42, 5.15)], 0.5, 1600),
     "morning":     ([(0.05, 3.35)], 0.75, 1280),
@@ -19,10 +19,20 @@ CLIPS = {
     "together":    ([(10.20, 11.90), (38.15, 39.60)], 0.6, 1280),
     "celebration": ([(39.65, 40.55), (40.60, 41.70), (33.05, 34.35)], 0.75, 1280),
     "forever":     ([(41.75, 43.65), (43.75, 45.60)], 0.6, 1280),
-    # the full-screen reel the opening zooms into
-    "reel":        ([(4.30, 5.15), (0.40, 3.30), (10.20, 11.90), (27.40, 28.55), (22.40, 24.00), (38.15, 39.60),
-                     (39.65, 40.55), (33.05, 34.35), (41.75, 43.65)], 0.75, 1600),
 }
+
+
+# the full-screen reel the opening zooms into: the story itself, shot by shot in order, each at its own chapter's
+# speed — without the dancer, and starting just after the morning's fade from black (as in cut-phone-clips.py)
+STORY = ["morning", "promise", "rituals", "vows", "together", "celebration", "forever"]
+REEL_LEAVE_OUT = {(33.05, 34.35)}
+REEL_FIRST_START = 0.9
+CLIPS["reel"] = ([
+    ((REEL_FIRST_START if (name, k) == ("morning", 0) else a), b, CLIPS[name][1])
+    for name in STORY
+    for k, (a, b) in enumerate(CLIPS[name][0])
+    if (a, b) not in REEL_LEAVE_OUT
+], 1.0, 1440)
 
 
 def run(args):
@@ -37,11 +47,12 @@ for name, (parts, speed, width) in CLIPS.items():
     if ONLY and name not in ONLY:
         continue
     args = [FF, "-v", "error", "-y"]
-    for a, b in parts:
+    for a, b, *_ in parts:
         args += ["-ss", f"{a}", "-t", f"{b - a:.3f}", "-i", SRC]
     chains = []
-    for i in range(len(parts)):
-        chains.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{speed},fps=30,crop=iw:ih*0.8:0:ih*0.1,scale={width}:-2:flags=lanczos,setsar=1[v{i}]")
+    for i, part in enumerate(parts):
+        sp = part[2] if len(part) > 2 else speed
+        chains.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp},fps=30,crop=iw:ih*0.8:0:ih*0.1,scale={width}:-2:flags=lanczos,setsar=1[v{i}]")
     joined = "".join(f"[v{i}]" for i in range(len(parts)))
     fc = ";".join(chains) + f";{joined}concat=n={len(parts)}:v=1:a=0,format=yuv420p[out]"
     mp4 = os.path.join(OUT, f"{name}.mp4")
