@@ -16,5 +16,5 @@ export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1";
  */
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_ORIGIN || "https://palettes-and-promises.vercel.app").replace(/\/$/, "");
 
-/** An absolute URL for a page route ("/work"), or for an asset() path, which already carries the base path. */
+/** An absolute URL for a page route ("/privacy"), or for an asset() path, which already carries the base path. */
 export const absUrl = (path: string, isAsset = false) => `${SITE_ORIGIN}${isAsset ? "" : BASE_PATH}${path}`;

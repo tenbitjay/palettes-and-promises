@@ -1,21 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Cormorant_Garamond, Inter, Montserrat } from "next/font/google";
 import { absUrl, site, SITE_ORIGIN } from "@/lib/site";
 import CookieConsent from "@/components/CookieConsent";
 import Interactions from "@/components/Interactions";
+import SmoothScroll from "@/components/SmoothScroll";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
+const sans = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+/** headings: an elegant serif */
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["500", "600"],
   style: ["normal", "italic"],
   variable: "--font-serif",
   display: "swap",
 });
 
-const sans = Inter({
+/** the name and small capitals, after the wordmark in the studio's own logo */
+const caps = Montserrat({
   subsets: ["latin"],
-  variable: "--font-sans",
+  weight: ["500", "800"],
+  variable: "--font-caps",
   display: "swap",
 });
 
@@ -30,7 +41,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.name,
     url: absUrl("/"),
-    images: [{ url: absUrl(site.shareImage, true), width: 1200, alt: "A garden path under arches of pink roses" }],
+    images: [{ url: absUrl(site.shareImage, true), width: 1200, alt: "Two wedding rings in raking light" }],
   },
   twitter: { card: "summary_large_image", title: site.name, description: site.description, images: [absUrl(site.shareImage, true)] },
 };
@@ -44,18 +55,18 @@ const studioData = {
   url: absUrl("/"),
   image: absUrl(site.shareImage, true),
   areaServed: ["India", "Australia"],
-  knowsAbout: ["Wedding photography", "Wedding videography", "Event photography", "Corporate event photography"],
+  knowsAbout: ["Wedding photography", "Wedding videography", "Wedding films", "Pre-wedding shoots"],
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf6f1",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${caps.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(studioData) }} />
         <a className="skip-link" href="#main">
@@ -64,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <CookieConsent />
         <Interactions />
+        <SmoothScroll />
       </body>
     </html>
   );
