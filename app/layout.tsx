@@ -60,6 +60,8 @@ const studioData = {
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
+  // let the page run edge to edge under the phone's notch and bars (the films reach the edges; text keeps clear)
+  viewportFit: "cover",
   width: "device-width",
   initialScale: 1,
 };

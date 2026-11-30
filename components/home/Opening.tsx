@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { asset } from "@/lib/asset";
+import { playQuietly, setDarkChrome } from "@/lib/video";
 
 /*
  * ─── Settings: the values worth tweaking ───────────────────────────────────────────────────────────────────────────
@@ -207,8 +208,15 @@ export default function Opening() {
             end: () => `+=${window.innerHeight * CONFIG.scroll}`,
             scrub: 1,
             invalidateOnRefresh: true,
-            onUpdate: (self) => html.classList.toggle("at-opening", self.progress < 0.98),
-            onLeave: () => html.classList.remove("at-opening"),
+            onUpdate: (self) => {
+              html.classList.toggle("at-opening", self.progress < 0.98);
+              // once the white has gone and the film fills the screen, the browser's bars go dark to match
+              setDarkChrome("opening", self.progress > CONFIG.fade[1] - 0.04 && self.progress < 1);
+            },
+            onLeave: () => {
+              html.classList.remove("at-opening");
+              setDarkChrome("opening", false);
+            },
             onEnterBack: () => html.classList.add("at-opening"),
           },
         });
@@ -240,6 +248,7 @@ export default function Opening() {
         ScrollTrigger.removeEventListener("refreshInit", relayout);
         ctx.revert();
         html.classList.remove("at-opening");
+        setDarkChrome("opening", false);
       };
     })();
 
@@ -255,7 +264,7 @@ export default function Opening() {
     const v = scene.current;
     if (!el || !v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) v.play().catch(() => {});
+      if (e.isIntersecting) playQuietly(v);
       else v.pause();
     });
     io.observe(el);

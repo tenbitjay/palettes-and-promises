@@ -41,6 +41,22 @@ html {
   scroll-padding-top: var(--nav-h);
 }
 
+/* while a film fills the screen (lib/video.ts → setDarkChrome) the page behind the browser's own bars turns dark
+   too, so there are no white bands above and below the film */
+html.chrome-dark,
+html.chrome-dark body {
+  background-color: #0d0b0a;
+}
+
+/* background films never show the browser's own play button (iPhones show one when autoplay is held back) */
+video::-webkit-media-controls,
+video::-webkit-media-controls-panel,
+video::-webkit-media-controls-overlay-play-button,
+video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
 /* with Lenis running (components/SmoothScroll.tsx) it does the smoothing; the browser's own would fight it */
 html.lenis {
   scroll-behavior: auto;
@@ -401,7 +417,7 @@ button {
 .opening__pin {
   position: relative;
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   min-height: 480px;
   overflow: hidden;
   background: var(--opening-bg, #fff);
@@ -465,7 +481,7 @@ button {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   overflow: hidden;
   background: #0d0b0a;
 }
@@ -511,13 +527,15 @@ button {
   pointer-events: none;
   max-width: calc(var(--max) + var(--pad) * 2);
   margin: 0 auto;
-  padding: 0 var(--pad) clamp(2rem, 7vh, 4.5rem);
+  /* lifted by whatever the browser's bottom bar covers (the stage is the largest viewport tall; on desktop this
+     difference is 0) and by the phone's home-bar inset */
+  padding: 0 var(--pad) calc(100lvh - 100svh + clamp(2rem, 7vh, 4.5rem) + env(safe-area-inset-bottom, 0px));
   color: #fff;
 }
 
 .story__title {
   position: absolute;
-  top: clamp(1.5rem, 5vh, 3rem);
+  top: calc(clamp(1.5rem, 5vh, 3rem) + env(safe-area-inset-top, 0px));
   left: var(--pad);
   right: var(--pad);
   margin: 0;
@@ -638,6 +656,7 @@ button {
 /* =============================================================== STATEMENT */
 .statement {
   padding: clamp(4rem, 10vw, 8rem) 0;
+  background: var(--bg);
 }
 
 .statement__text {

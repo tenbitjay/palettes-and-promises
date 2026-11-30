@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/asset";
 import { prefersReducedMotion } from "@/lib/useScrollProgress";
+import { playQuietly, setDarkChrome } from "@/lib/video";
 
 /** A wedding day in seven moments, every clip cut from the studio's own showreel (see scripts/cut-clips.py). */
 const CHAPTERS = [
@@ -40,7 +41,10 @@ export default function Story() {
       const q = clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 0.9999);
       setAt(Math.floor(q * n));
       // while the film fills the screen, the top bar steps out of the way (as on the opening)
+      // the film covers the screen from the moment the section's top reaches it until its bottom leaves
+      const covering = r.top <= 1 && r.bottom >= window.innerHeight - 1;
       document.documentElement.classList.toggle("at-story", r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5);
+      setDarkChrome("story", covering);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -56,6 +60,7 @@ export default function Story() {
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
       document.documentElement.classList.remove("at-story");
+      setDarkChrome("story", false);
     };
   }, [n]);
 
@@ -66,8 +71,9 @@ export default function Story() {
       if (!v) return;
       if (i === at || i === at + 1) v.preload = "auto";
       if (i === at && onScreen && !still) {
-        v.currentTime = 0;
-        v.play().catch(() => {});
+        // from the start of the clip (only once it has loaded: rewinding an unloaded video blanks it on iPhones)
+        if (v.readyState > 0) v.currentTime = 0;
+        playQuietly(v);
       } else v.pause();
     });
   }, [at, onScreen]);
