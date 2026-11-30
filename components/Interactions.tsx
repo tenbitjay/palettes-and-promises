@@ -19,6 +19,28 @@ export default function Interactions() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  // a refresh always starts at the top, on the word — the browser's habit of putting you back where you were (and
+  // any #section left in the address) is dropped. Arriving by a link to a #section still goes to that section.
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    let late = 0;
+    const top = () => window.scrollTo(0, 0);
+    if (nav?.type === "reload") {
+      if (window.location.hash) history.replaceState(history.state, "", window.location.pathname + window.location.search);
+      top();
+      // the browser may still jump to the old #section once everything has loaded: back to the top after that too
+      if (document.readyState === "complete") late = window.setTimeout(top, 60);
+      else window.addEventListener("load", () => (late = window.setTimeout(top, 60)), { once: true });
+    }
+    // Safari keeps its own memory of the position despite "manual": leave the page at the top as it unloads
+    window.addEventListener("pagehide", top);
+    return () => {
+      window.clearTimeout(late);
+      window.removeEventListener("pagehide", top);
+    };
+  }, []);
+
   useEffect(() => {
     if (popped.current) {
       popped.current = false;
