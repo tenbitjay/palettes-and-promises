@@ -32,7 +32,7 @@ jobs:
       NEXT_PUBLIC_STATIC_SITE: "1"
       NEXT_PUBLIC_SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -47,7 +47,7 @@ jobs:
         id: v2
         run: |
           if git ls-remote --exit-code --heads origin aisle-opening >/dev/null; then echo "build=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.v2.outputs.build == 'true'
         with:
           ref: aisle-opening
@@ -71,7 +71,7 @@ jobs:
         id: v3
         run: |
           if git ls-remote --exit-code --heads origin silver-opening >/dev/null; then echo "build=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.v3.outputs.build == 'true'
         with:
           ref: silver-opening
